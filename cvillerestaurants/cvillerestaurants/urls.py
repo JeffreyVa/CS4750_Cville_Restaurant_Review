@@ -14,9 +14,19 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
 from django.contrib import admin
+from django.http import FileResponse
 from django.urls import path
+from django.views.generic import TemplateView
 
+
+def stylesheet(request):
+    return FileResponse(open(settings.BASE_DIR / 'cville-eats.css', 'rb'), content_type='text/css')
+
+#put this here so I could see how my html looked, will need to update this lol
 urlpatterns = [
+    path('', TemplateView.as_view(template_name='myprofile.html'), name='myprofile'),
+    path('cville-eats.css', stylesheet),
     path('admin/', admin.site.urls),
 ]

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>my_profile · Cville Eats</title>
+<link rel="stylesheet" href="cville-eats.css">
+</head>
+<body>
+
+<!-- navbar here-->
+<nav class="navbar">
+  <a class="navbar__brand" href="browse.html">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 3v18"/><path d="M17 21V3c-2.5 1.5-3.5 4.5-3.5 8H17"/></svg>
+    Cville Eats
+  </a>
+  <div class="navbar__links">
+    <a href="browse.html">Browse</a>
+    <a href="cuisines.html">Cuisines</a>
+    <a href="myprofile.html">My Profile</a>
+    <a href="friends.html">Friends</a>
+  </div>
+  <a class="navbar__user" href="myprofile.html" aria-current="page">
+    <span class="avatar avatar--sm" id="navAvatar"></span>
+    <span class="navbar__name" id="navName"></span>
+  </a>
+</nav>
+
+<main class="page">
+
+  <!-- user table is here  -->
+  <header class="profile-header">
+    <div class="profile-header__id">
+      <span class="avatar avatar--lg" id="profileAvatar"></span>
+      <div>
+        <h1><span id="fullName"></span><span id="badges"></span></h1>
+        <div class="stat-line" id="stats"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="editProfileBtn" type="button">Edit Profile</button>
+  </header>
+
+  <!-- profile details here  -->
+  <section class="card">
+    <h2>Profile details</h2>
+    <dl class="details">
+      <dt>User ID</dt>           <dd id="dUid"></dd>
+      <dt>First name</dt>        <dd id="dFirst"></dd>
+      <dt>Last name</dt>         <dd id="dLast"></dd>
+      <dt>Email</dt>             <dd id="dEmail"></dd>
+      <dt>Bio</dt>               <dd id="dBio"></dd>
+      <dt>Role</dt>              <dd id="dRole"></dd>
+      <dt>Account status</dt>    <dd id="dStatus"></dd>
+      <dt>Favorite cuisines</dt> <dd><div class="chips" id="dCuisines"></div></dd>
+    </dl>
+  </section>
+
+  <!-- reviews are here-->
+  <section class="section">
+    <div class="section-header">
+      <h2 id="reviewsTitle"></h2>
+      <select class="select select--sort" id="sort" aria-label="Sort reviews">
+        <option value="recent">Sort: Most Recent</option>
+        <option value="oldest">Sort: Oldest</option>
+        <option value="high">Sort: Highest Rated</option>
+        <option value="low">Sort: Lowest Rated</option>
+      </select>
+    </div>
+    <div id="reviewList"></div>
+  </section>
+</main>
+
+<!-- Edit profile stuff -->
+<dialog class="modal" id="profileDialog">
+  <form method="dialog" id="profileForm">
+    <h2>Edit profile</h2>
+    <div class="field"><label class="label" for="eFirst">First name</label><input class="input" id="eFirst" required maxlength="100"></div>
+    <div class="field"><label class="label" for="eLast">Last name</label><input class="input" id="eLast" required maxlength="100"></div>
+    <div class="field"><label class="label" for="ePhoto">Photo URL</label><input class="input" id="ePhoto" maxlength="500" placeholder="https://..."></div>
+    <div class="field"><label class="label" for="eBio">Bio</label><textarea class="textarea" id="eBio"></textarea></div>
+    <div class="modal__actions">
+      <button type="button" class="btn btn-ghost" id="cancelProfile">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Edit reviews -->
+<dialog class="modal" id="reviewDialog">
+  <form method="dialog" id="reviewForm">
+    <h2 id="reviewDialogTitle">Edit review</h2>
+    <div class="field">
+      <label class="label" for="rRating">Rating</label>
+      <select class="select" id="rRating">
+        <option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option>
+        <option value="2">2 stars</option><option value="1">1 star</option>
+      </select>
+    </div>
+    <div class="field"><label class="label" for="rComment">Comment</label><textarea class="textarea" id="rComment"></textarea></div>
+    <div class="modal__actions">
+      <button type="button" class="btn btn-ghost" id="cancelReview">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+
+//everything past here is stuff I included to populate the information to make it look legit, all of this is going to be replaced XD
+const user = {
+  u_id: 4,
+  f_name: "Jamie",
+  l_name: "Rivera",
+  email: "jamie.rivera@example.com",
+  u_photo: null,            
+  is_mod: false,
+  is_banned: false,
+  bio: "Taco truck loyalist and brunch enthusiast. Always looking for the next great patio."
+};
+
+const preferences = ["Mexican", "Italian", "Vegetarian", "Japanese"];
+
+const friends = [
+  { f_name: "Chloe", l_name: "Nguyen",  u_photo: null, date_of_friendship: "2025-10-15" },
+  { f_name: "Dev",   l_name: "Patel",   u_photo: null, date_of_friendship: "2025-12-05" },
+  { f_name: "Emma",  l_name: "Johnson", u_photo: null, date_of_friendship: "2026-01-08" },
+  { f_name: "Frank", l_name: "Li",      u_photo: null, date_of_friendship: "2026-03-03" }
+];
+
+let reviews = [
+  { r_id: 1, r_name: "The Alley Light", price_range: "$$$", r_photo: null, rating: 5,
+    comment: "Cozy spot with a creative menu. The roasted carrots were the star of the night.",
+    date: "2026-10-21" },
+  { r_id: 2, r_name: "Mas Tapas", price_range: "$$", r_photo: null, rating: 4,
+    comment: "Great small plates for sharing. Gets loud on weekends, so go early.",
+    date: "2026-09-28" },
+  { r_id: 3, r_name: "Ivy Provisions", price_range: "$", r_photo: null, rating: 5,
+    comment: "Best sandwiches around, and the coffee is excellent too.",
+    date: "2026-09-02" },
+  { r_id: 4, r_name: "Taco Fiesta", price_range: "$", r_photo: null, rating: 3,
+    comment: "Tasty and cheap, but the tortillas were a little dry this time.",
+    date: "2026-07-14" },
+  { r_id: 5, r_name: "Sakura Sushi House", price_range: "$$$", r_photo: null, rating: 4,
+    comment: "Very fresh fish. Pricey, though worth it for a special occasion.",
+    date: "2026-05-30" }
+];
+
+/* stuff to help */
+const $ = id => document.getElementById(id);
+const TONES = ["clay", "terracotta", "sage", "amber", "marigold", "plum"];  
+const initials = (f, l) => (((f || "")[0] || "") + ((l || "")[0] || "")).toUpperCase();
+const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+
+function setAvatar(el, photo, f, l) {
+  el.textContent = "";
+  if (photo) {
+    const img = document.createElement("img");
+    img.src = photo; img.alt = "";
+    img.onerror = () => { el.textContent = initials(f, l); };
+    el.appendChild(img);
+  } else {
+    el.textContent = initials(f, l);
+  }
+}
+
+function timeAgo(dateStr) {
+  const days = Math.floor((Date.now() - new Date(dateStr + "T00:00:00")) / 86400000);
+  if (days < 1)   return "today";
+  if (days < 14)  return plural(days, "day") + " ago";
+  if (days < 30)  return plural(Math.floor(days / 7), "week") + " ago";
+  if (days < 365) return plural(Math.floor(days / 30), "month") + " ago";
+  return plural(Math.floor(days / 365), "year") + " ago";
+}
+
+const fmtDate = d => new Date(d + "T00:00:00").toLocaleDateString(undefined,
+  { year: "numeric", month: "short", day: "numeric" });
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function renderProfile() {
+  setAvatar($("navAvatar"), user.u_photo, user.f_name, user.l_name);
+  setAvatar($("profileAvatar"), user.u_photo, user.f_name, user.l_name);
+  $("navName").textContent = user.f_name + " " + user.l_name[0] + ".";
+  $("fullName").textContent = user.f_name + " " + user.l_name;
+
+  const badges = $("badges");
+  badges.textContent = "";
+  if (user.is_mod)    badges.appendChild(el("span", "badge", "Moderator"));
+  if (user.is_banned) badges.appendChild(el("span", "badge badge--danger", "Banned"));
+
+  const stats = $("stats");
+  stats.textContent = "";
+  [plural(reviews.length, "Review"), plural(friends.length, "Friend"),
+   plural(preferences.length, "Favorite Cuisine")].forEach((t, i) => {
+    if (i) stats.appendChild(el("span", "sep"));
+    stats.appendChild(document.createTextNode(t));
+  });
+
+  $("dUid").textContent = user.u_id;
+  $("dFirst").textContent = user.f_name;
+  $("dLast").textContent = user.l_name;
+  $("dEmail").textContent = user.email;
+  $("dBio").textContent = user.bio || "No bio yet.";
+  $("dBio").className = user.bio ? "" : "muted";
+  $("dRole").textContent = user.is_mod ? "Moderator" : "Member";
+  $("dStatus").textContent = user.is_banned ? "Banned" : "Active";
+
+  const cu = $("dCuisines");
+  cu.textContent = "";
+  if (!preferences.length) cu.appendChild(el("span", "muted", "None selected"));
+  preferences.forEach(c => cu.appendChild(el("span", "chip", c)));
+}
+
+function sortedReviews() {
+  const list = reviews.slice();
+  switch ($("sort").value) {
+    case "oldest": return list.sort((a, b) => a.date.localeCompare(b.date));
+    case "high":   return list.sort((a, b) => b.rating - a.rating || b.date.localeCompare(a.date));
+    case "low":    return list.sort((a, b) => a.rating - b.rating || b.date.localeCompare(a.date));
+    default:       return list.sort((a, b) => b.date.localeCompare(a.date));
+  }
+}
+
+function renderReviews() {
+  $("reviewsTitle").textContent = plural(reviews.length, "Review");
+  const box = $("reviewList");
+  box.textContent = "";
+  if (!reviews.length) {
+    box.appendChild(el("div", "empty-state", "You haven't written any reviews yet."));
+    return;
+  }
+  sortedReviews().forEach(r => {
+    const row = el("article", "review");
+
+    const thumb = el("div", "review__thumb tone-" + TONES[r.r_id % 6]);
+    if (r.r_photo) thumb.style.backgroundImage = "url(" + JSON.stringify(r.r_photo) + ")";
+
+    const title = el("div", "review__title");
+    const stz = el("span", "stars", stars(r.rating));
+    stz.setAttribute("aria-label", r.rating + " out of 5 stars");
+    const when = el("span", "review__when", timeAgo(r.date));
+    when.title = fmtDate(r.date);
+    title.append(el("span", "review__name", r.r_name), stz, when);
+
+    const actions = el("div", "review__actions");
+    const edit = el("button", "link-action", "Edit");
+    edit.type = "button"; edit.onclick = () => openReviewDialog(r);
+    const del = el("button", "link-action link-action--danger", "Delete");
+    del.type = "button"; del.onclick = () => deleteReview(r);
+    actions.append(edit, del);
+
+    const body = el("div", "review__body");
+    body.append(el("div", "review__head"), el("p", "review__comment", r.comment || ""));
+    body.firstChild.append(title, actions);
+
+    row.append(thumb, body);
+    box.appendChild(row);
+  });
+}
+
+function deleteReview(r) {
+  if (!confirm('Delete your review of "' + r.r_name + '"?')) return;
+  reviews = reviews.filter(x => x.r_id !== r.r_id);
+  renderProfile(); renderReviews();
+}
+
+let editingReview = null;
+function openReviewDialog(r) {
+  editingReview = r;
+  $("reviewDialogTitle").textContent = "Edit review: " + r.r_name;
+  $("rRating").value = String(r.rating);
+  $("rComment").value = r.comment || "";
+  $("reviewDialog").showModal();
+}
+$("cancelReview").onclick = () => $("reviewDialog").close();
+$("reviewForm").addEventListener("submit", () => {
+  if (!editingReview) return;
+  editingReview.rating = parseInt($("rRating").value, 10);
+  editingReview.comment = $("rComment").value.trim();
+  editingReview.date = new Date().toISOString().slice(0, 10);
+  renderReviews();
+});
+
+$("editProfileBtn").onclick = () => {
+  $("eFirst").value = user.f_name;
+  $("eLast").value  = user.l_name;
+  $("ePhoto").value = user.u_photo || "";
+  $("eBio").value   = user.bio || "";
+  $("profileDialog").showModal();
+};
+$("cancelProfile").onclick = () => $("profileDialog").close();
+$("profileForm").addEventListener("submit", () => {
+  user.f_name  = $("eFirst").value.trim() || user.f_name;
+  user.l_name  = $("eLast").value.trim()  || user.l_name;
+  user.u_photo = $("ePhoto").value.trim() || null;
+  user.bio     = $("eBio").value.trim()   || null;
+  renderProfile();
+});
+
+$("sort").onchange = renderReviews;
+
+renderProfile();
+renderReviews();
+</script>
+</body>
+</html>
