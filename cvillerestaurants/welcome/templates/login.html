@@ -1,0 +1,95 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome | Cville Eats</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static '/login.css' %}">
+</head>
+<body>
+
+  <header class="navbar">
+    <a class="logo" href="/">
+      <span class="logo-icon" aria-hidden="true">🍴</span>
+      Cville Eats
+    </a>
+    <nav class="nav-links">
+      <a href="#">Browse</a>
+      <a href="#">Cuisines</a>
+    </nav>
+    <a class="nav-login" href="{% url 'login' %}">Log In</a>
+  </header>
+
+  <main class="page">
+    <div class="card" id="auth-card" data-start="{% if form.errors %}login{% else %}signup{% endif %}">
+      <h1>Welcome back</h1>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab" role="tab" data-tab="login">Log In</button>
+        <button type="button" class="tab" role="tab" data-tab="signup">Sign Up</button>
+      </div>
+
+      <!-- LOG IN (handled by Django's LoginView) -->
+      <form method="post" class="panel" data-panel="login">
+        {% csrf_token %}
+        {% if form.errors %}
+          <p class="error">Wrong username or password. Please try again.</p>
+        {% endif %}
+
+        <label for="id_username">Username</label>
+        <input type="text" name="username" id="id_username" placeholder="Your username" autocomplete="username" required>
+
+        <label for="id_password">Password</label>
+        <input type="password" name="password" id="id_password" placeholder="Your password" autocomplete="current-password" required>
+
+        <button type="submit" class="submit">Log In</button>
+        <p class="switch">Don't have an account? <a href="#" data-tab="signup">Sign up</a></p>
+      </form>
+
+      <!-- SIGN UP (placeholder: needs its own view later) -->
+      <form method="post" action="#" class="panel" data-panel="signup">
+        {% csrf_token %}
+        <label for="id_full_name">Full Name</label>
+        <input type="text" name="full_name" id="id_full_name" placeholder="Jamie Rivera" autocomplete="name" required>
+
+        <label for="id_email">Email</label>
+        <input type="email" name="email" id="id_email" placeholder="you@example.com" autocomplete="email" required>
+
+        <label for="id_new_password">Password</label>
+        <input type="password" name="password" id="id_new_password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required>
+
+        <button type="submit" class="submit">Create Account</button>
+        <p class="switch">Already have an account? <a href="#" data-tab="login">Log in</a></p>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const card = document.getElementById('auth-card');
+    const tabs = card.querySelectorAll('.tab');
+    const panels = card.querySelectorAll('.panel');
+
+    function show(name) {
+      tabs.forEach(t => {
+        const on = t.dataset.tab === name;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on);
+      });
+      panels.forEach(p => p.hidden = p.dataset.panel !== name);
+    }
+
+    card.querySelectorAll('[data-tab]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.preventDefault();
+        show(el.dataset.tab);
+      });
+    });
+
+    show(card.dataset.start);
+  </script>
+</body>
+</html>
