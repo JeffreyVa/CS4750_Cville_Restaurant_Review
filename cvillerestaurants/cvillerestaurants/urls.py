@@ -29,5 +29,6 @@ urlpatterns = [
     path('', TemplateView.as_view(template_name='myprofile.html'), name='myprofile'),
     path('cville-eats.css', stylesheet),
     path('admin/', admin.site.urls),
-    path('welcome/',include('welcome.urls'))
+    path('welcome/',include('welcome.urls')),
+    path('browser/',include('browser.urls')),
 ]
