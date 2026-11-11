@@ -1,0 +1,46 @@
+/* Friends page only. Shared styles and tokens live in cville-eats.css,
+   which is loaded first. Use var(--...) tokens here, never raw values. */
+
+/* Title + count on the left, Add Friend on the right */
+.friends-header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--space-4); flex-wrap: wrap;
+  padding: var(--space-7) 0 var(--space-5);
+}
+.friends-header h1 { margin-bottom: var(--space-1); }
+
+/* Search + sort row */
+.friends-toolbar {
+  display: flex; align-items: center; gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.friends-toolbar__search { max-width: 320px; }
+
+/* Card grid */
+.friends-grid {
+  display: grid; gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.friend-card {
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-4);
+}
+.friend-card__bio {
+  color: var(--color-muted); font-size: var(--text-sm);
+  /* Show at most two lines; the browser adds "…" where it cuts off. */
+  display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;
+  -webkit-line-clamp: 2; line-clamp: 2;
+  /* Break very long words/URLs so they wrap instead of overflowing. */
+  overflow-wrap: anywhere;
+}
+.friend-card__actions {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: auto; padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 720px) {
+  .friends-header { padding-top: var(--space-5); }
+  .friends-toolbar { flex-wrap: wrap; }
+  .friends-toolbar__search { max-width: none; }
+}

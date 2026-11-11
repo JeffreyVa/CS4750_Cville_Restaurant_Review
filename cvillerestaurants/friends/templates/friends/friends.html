@@ -1,0 +1,146 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friends · Cville Eats</title>
+<link rel="stylesheet" href="/cville-eats.css">
+<link rel="stylesheet" href="{% static 'friends/friends.css' %}">
+</head>
+<body>
+
+<!-- TODO after merge: once base.html has block tags, delete everything outside
+     the content block below and extend base.html instead.
+     This navbar is copied from templates/base.html. -->
+<nav class="navbar">
+  <a class="navbar__brand" href="/browser/">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 3v18"/><path d="M17 21V3c-2.5 1.5-3.5 4.5-3.5 8H17"/></svg>
+    Cville Eats
+  </a>
+  <div class="navbar__links">
+    <a href="/browser/">Browse</a>
+    <a href="#">Cuisines</a>
+    <a href="{% url 'myprofile' %}">My Profile</a>
+    <a href="{% url 'friends' %}" aria-current="page">Friends</a>
+  </div>
+  <a class="navbar__user" href="{% url 'myprofile' %}">
+    <span class="avatar avatar--sm tone-{{ me.tone }}">{{ me.initials }}</span>
+    <span class="navbar__name">{{ me.f_name }} {{ me.l_name }}</span>
+  </a>
+</nav>
+
+{% block content %}
+<main class="page">
+
+  <header class="friends-header">
+    <div>
+      <h1>Friends</h1>
+      <p class="stat-line" id="friendCount">{{ total }} friend{{ total|pluralize }}</p>
+    </div>
+    <button class="btn btn-primary" type="button">Add Friend</button>
+  </header>
+
+  <form class="friends-toolbar" method="get" role="search">
+    <label class="visually-hidden" for="q">Search friends</label>
+    <input class="input friends-toolbar__search" id="q" name="q" type="search"
+           value="{{ query }}" placeholder="Search friends by name">
+    <label class="visually-hidden" for="sort">Sort friends</label>
+    <select class="select select--sort" id="sort" name="sort" onchange="this.form.submit()">
+      {% for value, label in sort_options %}
+        <option value="{{ value }}"{% if value == sort %} selected{% endif %}>Sort: {{ label }}</option>
+      {% endfor %}
+    </select>
+  </form>
+
+  {% if friends %}
+    <ul class="friends-grid">
+      {% for f in friends %}
+        <li class="card card--white friend-card" data-name="{{ f.name }}">
+          <div class="friend">
+            {% if f.u_photo %}
+              <span class="avatar avatar--md"><img src="{{ f.u_photo }}" alt=""></span>
+            {% else %}
+              <span class="avatar avatar--md tone-{{ f.tone }}">{{ f.initials }}</span>
+            {% endif %}
+            <div>
+              <div class="friend__name">{{ f.name }}</div>
+              <div class="friend__since">Friends since {{ f.date_of_friendship|date:"M j, Y" }}</div>
+            </div>
+          </div>
+          <p class="friend-card__bio">{{ f.bio|default:"No bio yet." }}</p>
+          <div class="friend-card__actions">
+            <a class="link small" href="#">View profile</a>
+            <button class="link-action link-action--danger" type="button" data-remove>Remove</button>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="empty-state" id="emptyAfterRemove" hidden>No friends left to show.</p>
+  {% elif query %}
+    <p class="empty-state">No friends match “{{ query }}”.</p>
+  {% else %}
+    <p class="empty-state">No friends yet. Add someone to see their reviews here.</p>
+  {% endif %}
+
+</main>
+
+<!-- Remove-friend confirmation (uses dialog.modal from cville-eats.css) -->
+<dialog class="modal" id="removeDialog" aria-labelledby="removeTitle">
+  <form method="dialog">
+    <h2 id="removeTitle">Remove friend?</h2>
+    <p class="muted">Are you sure you want to remove <strong id="removeName"></strong> from your friends?</p>
+    <div class="modal__actions">
+      <button class="btn btn-ghost" value="cancel" autofocus>Cancel</button>
+      <button class="btn btn-primary" value="confirm">Remove</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const dialog  = document.getElementById("removeDialog");
+  const nameEl  = document.getElementById("removeName");
+  const countEl = document.getElementById("friendCount");
+  const emptyEl = document.getElementById("emptyAfterRemove");
+  let total = {{ total }};
+  let pendingCard = null;
+
+  document.querySelectorAll("[data-remove]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      pendingCard = btn.closest(".friend-card");
+      nameEl.textContent = pendingCard.dataset.name;
+      dialog.returnValue = "";
+      dialog.showModal();
+    });
+  });
+
+  // Clicking the dimmed backdrop (outside the box) cancels. Backdrop clicks
+  // target the <dialog> itself; keyboard "clicks" on buttons don't, so they
+  // aren't mistaken for backdrop clicks.
+  dialog.addEventListener("click", e => {
+    if (e.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    const outside = e.clientX < r.left || e.clientX > r.right ||
+                    e.clientY < r.top  || e.clientY > r.bottom;
+    if (outside) dialog.close();
+  });
+
+  // Fires for Cancel, Remove, Esc, and backdrop clicks.
+  dialog.addEventListener("close", () => {
+    if (dialog.returnValue === "confirm" && pendingCard) {
+      // TODO: tell the server to delete the Friends_with row once it exists.
+      // For now this only removes the card until the page is refreshed.
+      pendingCard.remove();
+      total -= 1;
+      countEl.textContent = total + " friend" + (total === 1 ? "" : "s");
+      if (!document.querySelector(".friend-card")) emptyEl.hidden = false;
+    }
+    pendingCard = null;
+  });
+})();
+</script>
+{% endblock %}
+
+</body>
+</html>
