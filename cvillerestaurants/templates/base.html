@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>my_profile · Cville Eats</title>
-<link rel="stylesheet" href="cville-eats.css">
+
+<title>{% block title %}Cville Eats{% endblock %}</title>
+<link rel="stylesheet" href="/cville-eats.css">
 </head>
 <body>
 
@@ -25,3 +26,8 @@
     <span class="navbar__name" id="navName"></span>
   </a>
 </nav>
+
+{% block content %}{% endblock %}
+
+</body>
+</html>
