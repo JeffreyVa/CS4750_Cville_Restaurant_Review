@@ -1,0 +1,24 @@
+{% comment %}
+  One friend card. Used for every server-rendered card in friends.html, and
+  once more inside a <template> that the Add Friend popup copies, so both
+  kinds of card always share the same markup. The data-slot attributes are
+  where the popup's script fills in a new card.
+{% endcomment %}
+<li class="card card--white friend-card" data-name="{{ f.name }}" data-email="{{ f.email }}">
+  <div class="friend">
+    {% if f.u_photo %}
+      <span class="avatar avatar--md"><img src="{{ f.u_photo }}" alt=""></span>
+    {% else %}
+      <span class="avatar avatar--md tone-{{ f.tone|default:'clay' }}" data-slot="avatar">{{ f.initials }}</span>
+    {% endif %}
+    <div>
+      <div class="friend__name" data-slot="name">{{ f.name }}</div>
+      <div class="friend__since" data-slot="since">Friends since {{ f.date_of_friendship|date:"M j, Y" }}</div>
+    </div>
+  </div>
+  <p class="friend-card__bio" data-slot="bio">{{ f.bio|default:"No bio yet." }}</p>
+  <div class="friend-card__actions">
+    <a class="link small" href="#">View profile</a>
+    <button class="link-action link-action--danger" type="button" data-remove>Remove</button>
+  </div>
+</li>
