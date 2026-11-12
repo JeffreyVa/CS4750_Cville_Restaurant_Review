@@ -18,7 +18,6 @@ from django.conf import settings
 from django.contrib import admin
 from django.http import FileResponse
 from django.urls import path,include 
-from django.views.generic import TemplateView
 
 
 def stylesheet(request):
@@ -27,7 +26,7 @@ def stylesheet(request):
 #put this here so I could see how my html looked, will need to update this lol
 urlpatterns = [
     path('friends/', include('friends.urls')),
-    path('', TemplateView.as_view(template_name='myprofile.html'), name='myprofile'),
+    path('users/', include('users.urls')),
     path('cville-eats.css', stylesheet),
     path('admin/', admin.site.urls),
 ]
