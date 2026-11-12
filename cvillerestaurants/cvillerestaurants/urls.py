@@ -27,6 +27,7 @@ def stylesheet(request):
 urlpatterns = [
     path('friends/', include('friends.urls')),
     path('users/', include('users.urls')),
+    path('cuisines/', include('cuisines.urls')),
     path('cville-eats.css', stylesheet),
     path('admin/', admin.site.urls),
 ]

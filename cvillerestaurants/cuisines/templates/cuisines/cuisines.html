@@ -1,0 +1,94 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuisines · Cville Eats</title>
+<link rel="stylesheet" href="/cville-eats.css">
+<link rel="stylesheet" href="{% static 'cuisines/cuisines.css' %}">
+</head>
+<body>
+
+<!-- This navbar is copied from templates/base.html. -->
+<nav class="navbar">
+  <a class="navbar__brand" href="/browser/">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 3v18"/><path d="M17 21V3c-2.5 1.5-3.5 4.5-3.5 8H17"/></svg>
+    Cville Eats
+  </a>
+  <div class="navbar__links">
+    <a href="/browser/">Browse</a>
+    <a href="{% url 'cuisines' %}" aria-current="page">Cuisines</a>
+    <a href="{% url 'myprofile' %}">My Profile</a>
+    <a href="{% url 'friends' %}">Friends</a>
+  </div>
+  <a class="navbar__user" href="{% url 'myprofile' %}">
+    <span class="avatar avatar--sm tone-{{ me.tone }}">{{ me.initials }}</span>
+    <span class="navbar__name">{{ me.name }}</span>
+  </a>
+</nav>
+
+{% block content %}
+<main class="page">
+
+  <header class="cuisines-header">
+    <h1>Cuisines</h1>
+    <p class="stat-line">
+      {{ cuisines|length }} cuisine{{ cuisines|length|pluralize }}<span class="sep"></span>{{ restaurant_total }} restaurant{{ restaurant_total|pluralize }}
+    </p>
+  </header>
+
+  {% if cuisines %}
+    <!-- Jump links: each chip scrolls to that cuisine's section below -->
+    <nav class="chips cuisine-jump" aria-label="Jump to cuisine">
+      {% for c in cuisines %}
+        <a class="chip" href="#{{ c.slug }}">{{ c.name }}</a>
+      {% endfor %}
+    </nav>
+
+    {% for c in cuisines %}
+      <section class="cuisine-section" id="{{ c.slug }}" aria-labelledby="{{ c.slug }}-title">
+        <div class="section-header">
+          <h2 id="{{ c.slug }}-title">{{ c.name }}</h2>
+          <span class="cuisine-section__count">{{ c.restaurants|length }} restaurant{{ c.restaurants|length|pluralize }}</span>
+        </div>
+
+        <ul class="restaurant-grid">
+          {% for r in c.restaurants %}
+            <li>
+              {# TODO: the restaurant page isn't built yet, so this link 404s for now. #}
+              {# Once it has a named URL, swap the href for: url 'restaurant' r.r_id #}
+              <a class="restaurant-card" href="/restaurants/{{ r.r_id }}/">
+                <div class="restaurant-card__img tone-{{ r.tone }}"
+                     {% if r.r_photo %}style="background-image: url('{{ r.r_photo }}')"{% endif %}></div>
+                <div class="restaurant-card__body">
+                  <div class="restaurant-card__top">
+                    <span class="restaurant-card__name">{{ r.r_name }}</span>
+                    <span class="restaurant-card__price">{{ r.price_range }}</span>
+                  </div>
+                  {% if r.avg_rating is not None %}
+                    <div class="restaurant-card__rating">
+                      <span class="stars" aria-hidden="true">{{ r.stars }}</span>
+                      <span class="restaurant-card__score">{{ r.avg_rating|floatformat:1 }}</span>
+                      <span class="visually-hidden">out of 5 stars</span>
+                    </div>
+                    <div class="restaurant-card__count">{{ r.num_reviews }} review{{ r.num_reviews|pluralize }}</div>
+                  {% else %}
+                    <div class="restaurant-card__count">No reviews yet</div>
+                  {% endif %}
+                </div>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endfor %}
+  {% else %}
+    <p class="empty-state">No cuisines yet.</p>
+  {% endif %}
+
+</main>
+{% endblock %}
+
+</body>
+</html>

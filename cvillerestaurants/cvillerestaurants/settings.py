@@ -33,6 +33,7 @@ ALLOWED_HOSTS = []
 INSTALLED_APPS = [
     'friends',
     'users',
+    'cuisines',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
