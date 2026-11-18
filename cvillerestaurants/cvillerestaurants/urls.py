@@ -31,4 +31,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('welcome/',include('welcome.urls')),
     path('browser/',include('browser.urls')),
+    path('accounts/',include('allauth.urls'))
 ]

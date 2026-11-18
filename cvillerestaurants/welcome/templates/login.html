@@ -1,4 +1,5 @@
 {% load static %}
+{% load socialaccount %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,8 +8,8 @@
   <title>Welcome | Cville Eats</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static '/login.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'login.css' %}">
 </head>
 <body>
 
@@ -25,71 +26,24 @@
   </header>
 
   <main class="page">
-    <div class="card" id="auth-card" data-start="{% if form.errors %}login{% else %}signup{% endif %}">
-      <h1>Welcome back</h1>
+    <div class="card" id="auth-card">
+      <h1>Welcome to Cville Eats</h1>
+      <p>Sign in or create an account with your Google account.</p>
 
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab" role="tab" data-tab="login">Log In</button>
-        <button type="button" class="tab" role="tab" data-tab="signup">Sign Up</button>
-      </div>
-
-      <!-- LOG IN (handled by Django's LoginView) -->
-      <form method="post" class="panel" data-panel="login">
+      <form method="post" action="{% provider_login_url 'google' %}">
         {% csrf_token %}
-        {% if form.errors %}
-          <p class="error">Wrong username or password. Please try again.</p>
-        {% endif %}
-
-        <label for="id_username">Username</label>
-        <input type="text" name="username" id="id_username" placeholder="Your username" autocomplete="username" required>
-
-        <label for="id_password">Password</label>
-        <input type="password" name="password" id="id_password" placeholder="Your password" autocomplete="current-password" required>
-
-        <button type="submit" class="submit">Log In</button>
-        <p class="switch">Don't have an account? <a href="#" data-tab="signup">Sign up</a></p>
-      </form>
-
-      <!-- SIGN UP (placeholder: needs its own view later) -->
-      <form method="post" action="#" class="panel" data-panel="signup">
-        {% csrf_token %}
-        <label for="id_full_name">Full Name</label>
-        <input type="text" name="full_name" id="id_full_name" placeholder="Jamie Rivera" autocomplete="name" required>
-
-        <label for="id_email">Email</label>
-        <input type="email" name="email" id="id_email" placeholder="you@example.com" autocomplete="email" required>
-
-        <label for="id_new_password">Password</label>
-        <input type="password" name="password" id="id_new_password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required>
-
-        <button type="submit" class="submit">Create Account</button>
-        <p class="switch">Already have an account? <a href="#" data-tab="login">Log in</a></p>
+        <button type="submit" class="google-btn">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/>
+            <path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/>
+            <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/>
+          </svg>
+          Continue with Google
+        </button>
       </form>
     </div>
   </main>
 
-  <script>
-    const card = document.getElementById('auth-card');
-    const tabs = card.querySelectorAll('.tab');
-    const panels = card.querySelectorAll('.panel');
-
-    function show(name) {
-      tabs.forEach(t => {
-        const on = t.dataset.tab === name;
-        t.classList.toggle('active', on);
-        t.setAttribute('aria-selected', on);
-      });
-      panels.forEach(p => p.hidden = p.dataset.panel !== name);
-    }
-
-    card.querySelectorAll('[data-tab]').forEach(el => {
-      el.addEventListener('click', e => {
-        e.preventDefault();
-        show(el.dataset.tab);
-      });
-    });
-
-    show(card.dataset.start);
-  </script>
 </body>
 </html>
