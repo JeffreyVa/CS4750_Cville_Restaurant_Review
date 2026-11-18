@@ -1,111 +1,88 @@
+{% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Browse | Cville Eats</title>
+
+{% block title %}Browse | Cville Eats{% endblock %}
+
+{% block extra_head %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static '/browse.css' %}">
-</head>
-<body>
+{% endblock %}
 
-  <header class="navbar">
-    <a class="logo" href="/">
-      <span class="logo-icon" aria-hidden="true">🍴</span>
-      Cville Eats
-    </a>
-    <nav class="nav-links">
-      <a href="{% url 'browse' %}" class="current">Browse</a>
-      <a href="#">Cuisines</a>
-      <a href="#">My Reviews</a>
-      <a href="#">Friends</a>
-    </nav>
-    <div class="nav-user">
-      {% if user.is_authenticated %}
-        <span class="avatar" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span>
-        <span class="user-name">{{ user.get_short_name|default:user.username }}</span>
-      {% else %}
-        <a class="nav-login" href="{% url 'login' %}">Log In</a>
-      {% endif %}
-    </div>
-  </header>
+{% block content %}
+<section class="hero">
+  <h1>Find your next favorite spot in Charlottesville</h1>
+  <form class="search" method="get" role="search">
+    <span class="search-icon" aria-hidden="true"></span>
+    <input type="search" name="q" value="{{ query }}" placeholder="Search by restaurant name, cuisine, or dish..." aria-label="Search restaurants">
+    <button type="submit">Search</button>
+  </form>
+</section>
 
-  <section class="hero">
-    <h1>Find your next favorite spot in Charlottesville</h1>
-    <form class="search" method="get" role="search">
-      <span class="search-icon" aria-hidden="true"></span>
-      <input type="search" name="q" value="{{ query }}" placeholder="Search by restaurant name, cuisine, or dish..." aria-label="Search restaurants">
-      <button type="submit">Search</button>
+<div class="layout">
+
+  <!-- Filters -->
+  <aside class="filters">
+    <form method="get">
+      <fieldset>
+        <legend>Cuisine</legend>
+        <label><input type="checkbox" name="cuisine" value="American"> American</label>
+        <label><input type="checkbox" name="cuisine" value="Italian"> Italian</label>
+        <label><input type="checkbox" name="cuisine" value="Mexican"> Mexican</label>
+        <label><input type="checkbox" name="cuisine" value="Asian"> Asian</label>
+        <label><input type="checkbox" name="cuisine" value="Cafe"> Cafe &amp; Bakery</label>
+        <label><input type="checkbox" name="cuisine" value="Vegetarian"> Vegetarian</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Price</legend>
+        <label><input type="checkbox" name="price" value="1"> $</label>
+        <label><input type="checkbox" name="price" value="2"> $$</label>
+        <label><input type="checkbox" name="price" value="3"> $$$</label>
+        <label><input type="checkbox" name="price" value="4"> $$$$</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Rating</legend>
+        <label><input type="checkbox" name="rating" value="4"> 4+ stars</label>
+        <label><input type="checkbox" name="rating" value="3"> 3+ stars</label>
+        <label><input type="checkbox" name="rating" value="0"> Any</label>
+      </fieldset>
     </form>
-  </section>
+  </aside>
 
-  <div class="layout">
+  <!-- Results -->
+  <main class="results">
+    <div class="results-bar">
+      <h2>{{ restaurants|length }} restaurants in Charlottesville</h2>
+      <select name="sort" aria-label="Sort restaurants">
+        <option>Sort: Rating (High to Low)</option>
+        <option>Sort: Rating (Low to High)</option>
+        <option>Sort: Most reviewed</option>
+      </select>
+    </div>
 
-    <!-- Filters -->
-    <aside class="filters">
-      <form method="get">
-        <fieldset>
-          <legend>Cuisine</legend>
-          <label><input type="checkbox" name="cuisine" value="American"> American</label>
-          <label><input type="checkbox" name="cuisine" value="Italian"> Italian</label>
-          <label><input type="checkbox" name="cuisine" value="Mexican"> Mexican</label>
-          <label><input type="checkbox" name="cuisine" value="Asian"> Asian</label>
-          <label><input type="checkbox" name="cuisine" value="Cafe"> Cafe &amp; Bakery</label>
-          <label><input type="checkbox" name="cuisine" value="Vegetarian"> Vegetarian</label>
-        </fieldset>
-
-        <fieldset>
-          <legend>Price</legend>
-          <label><input type="checkbox" name="price" value="1"> $</label>
-          <label><input type="checkbox" name="price" value="2"> $$</label>
-          <label><input type="checkbox" name="price" value="3"> $$$</label>
-          <label><input type="checkbox" name="price" value="4"> $$$$</label>
-        </fieldset>
-
-        <fieldset>
-          <legend>Rating</legend>
-          <label><input type="checkbox" name="rating" value="4"> 4+ stars</label>
-          <label><input type="checkbox" name="rating" value="3"> 3+ stars</label>
-          <label><input type="checkbox" name="rating" value="0"> Any</label>
-        </fieldset>
-      </form>
-    </aside>
-
-    <!-- Results -->
-    <main class="results">
-      <div class="results-bar">
-        <h2>{{ restaurants|length }} restaurants in Charlottesville</h2>
-        <select name="sort" aria-label="Sort restaurants">
-          <option>Sort: Rating (High to Low)</option>
-          <option>Sort: Rating (Low to High)</option>
-          <option>Sort: Most reviewed</option>
-        </select>
-      </div>
-
-      <ul class="grid">
-        {% for r in restaurants %}
-        <li>
-          <a class="card" href="#">
-            <div class="card-img" style="background: {{ r.color }};"></div>
-            <div class="card-body">
-              <div class="card-top">
-                <h3>{{ r.name }}</h3>
-                <span class="rating"><span class="star" aria-hidden="true">★</span> {{ r.rating }}</span>
-              </div>
-              <p class="meta">{{ r.cuisine }} · {{ r.price }}</p>
-              <p class="reviews">{{ r.reviews }} reviews</p>
+    <ul class="grid">
+      {% for r in restaurants %}
+      <li>
+        <a class="card" href="#">
+          <div class="card-img" style="background: {{ r.color }};"></div>
+          <div class="card-body">
+            <div class="card-top">
+              <h3>{{ r.name }}</h3>
+              <span class="rating"><span class="star" aria-hidden="true">★</span> {{ r.rating }}</span>
             </div>
-          </a>
-        </li>
-        {% empty %}
-        <li class="empty">No restaurants match your search yet.</li>
-        {% endfor %}
-      </ul>
-    </main>
-
-  </div>
-</body>
-</html>
+            <p class="meta">{{ r.cuisine }} · {{ r.price }}</p>
+            <p class="reviews">{{ r.reviews }} reviews</p>
+          </div>
+        </a>
+      </li>
+      {% empty %}
+      <li class="empty">No restaurants match your search yet.</li>
+      {% endfor %}
+    </ul>
+  </main>
+</div>
+</div>
+{% endblock %}
