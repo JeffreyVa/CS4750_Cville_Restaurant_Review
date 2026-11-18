@@ -27,6 +27,7 @@ def stylesheet(request):
 
 #put this here so I could see how my html looked, will need to update this lol
 urlpatterns = [
+    path('', include('browser.urls')),
     path('friends/', include('friends.urls')),
     path('users/', include('users.urls')),
     path('cuisines/', include('cuisines.urls')),
