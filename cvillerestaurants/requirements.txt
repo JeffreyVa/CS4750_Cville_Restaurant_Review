@@ -1,6 +1,7 @@
 asgiref==3.13.0
 Django==6.1.3
 django-allauth
+PyJWT
 requests
 sqlparse==0.6.1
 python-dotenv
