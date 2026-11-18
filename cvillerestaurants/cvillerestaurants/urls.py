@@ -17,7 +17,7 @@ Including another URLconf
 from django.conf import settings
 from django.contrib import admin
 from django.http import FileResponse
-from django.urls import path
+from django.urls import path,include 
 from django.views.generic import TemplateView
 
 
@@ -29,4 +29,7 @@ urlpatterns = [
     path('', TemplateView.as_view(template_name='myprofile.html'), name='myprofile'),
     path('cville-eats.css', stylesheet),
     path('admin/', admin.site.urls),
+    path('welcome/',include('welcome.urls')),
+    path('browser/',include('browser.urls')),
+    path('accounts/',include('allauth.urls'))
 ]
