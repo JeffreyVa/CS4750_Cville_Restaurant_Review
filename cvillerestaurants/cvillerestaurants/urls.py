@@ -26,7 +26,9 @@ def stylesheet(request):
 
 #put this here so I could see how my html looked, will need to update this lol
 urlpatterns = [
-    path('', TemplateView.as_view(template_name='myprofile.html'), name='myprofile'),
+    path('friends/', include('friends.urls')),
+    path('users/', include('users.urls')),
+    path('cuisines/', include('cuisines.urls')),
     path('cville-eats.css', stylesheet),
     path('admin/', admin.site.urls),
     path('welcome/',include('welcome.urls')),
