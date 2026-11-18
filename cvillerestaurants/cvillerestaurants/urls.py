@@ -32,7 +32,7 @@ urlpatterns = [
     path('cuisines/', include('cuisines.urls')),
     path('cville-eats.css', stylesheet),
     path('admin/', admin.site.urls),
-    path("restaurant/", views.restaurant_page, name="restaurant_page"),
+    path("restaurant/", include("restaurant.urls")),
     path('welcome/',include('welcome.urls')),
     path('browser/',include('browser.urls')),
     path('accounts/',include('allauth.urls'))
