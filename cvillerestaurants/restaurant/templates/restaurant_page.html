@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ restaurant.name }} · Cville Eats{% endblock %}
+
+{% block content %}
+<main class="page">
+    <section class="cover">
+        <h1>{{ restaurant.name }}</h1>
+    </section>
+
+    <section class="info-bar">
+        <div class="info-bar__meta">
+            <span>{{ restaurant.address }}</span>
+        </div>
+    </section>
+
+    <section class="card card--white card--shadow section">
+        <h2>About</h2>
+        <p>{{ restaurant.description }}</p>
+    </section>
+</main>
+{% endblock %}

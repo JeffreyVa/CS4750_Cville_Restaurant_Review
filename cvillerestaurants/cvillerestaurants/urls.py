@@ -20,6 +20,7 @@ from django.http import FileResponse
 from django.urls import path,include 
 from django.views.generic import TemplateView
 
+from restaurant import views
 
 def stylesheet(request):
     return FileResponse(open(settings.BASE_DIR / 'cville-eats.css', 'rb'), content_type='text/css')
@@ -31,6 +32,7 @@ urlpatterns = [
     path('cuisines/', include('cuisines.urls')),
     path('cville-eats.css', stylesheet),
     path('admin/', admin.site.urls),
+    path("restaurant/", include("restaurant.urls")),
     path('welcome/',include('welcome.urls')),
     path('browser/',include('browser.urls')),
     path('accounts/',include('allauth.urls'))
