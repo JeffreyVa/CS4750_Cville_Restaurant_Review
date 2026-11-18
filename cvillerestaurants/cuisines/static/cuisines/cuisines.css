@@ -1,0 +1,18 @@
+.cuisines-header { padding: var(--space-7) 0 var(--space-4); }
+.cuisines-header h1 { margin-bottom: var(--space-1); }
+
+.cuisine-jump { margin-bottom: var(--space-2); }
+.cuisine-jump .chip:hover { background: var(--color-accent); color: var(--color-bg); }
+
+.cuisine-section { padding-top: var(--space-6); scroll-margin-top: var(--space-4); }
+.cuisine-section + .cuisine-section { border-top: 1px solid var(--color-border); margin-top: var(--space-6); }
+.cuisine-section .section-header { margin-bottom: var(--space-4); }
+.cuisine-section__count { color: var(--color-muted); font-size: var(--text-sm); }
+
+.restaurant-card__rating { display: flex; align-items: center; gap: var(--space-2); margin-top: 4px; }
+.restaurant-card__score { font-size: var(--text-xs); font-weight: var(--weight-bold); }
+.restaurant-card__price { color: var(--color-muted); font-size: var(--text-xs); }
+
+@media (max-width: 720px) {
+  .cuisines-header { padding-top: var(--space-5); }
+}

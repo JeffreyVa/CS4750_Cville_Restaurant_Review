@@ -17,7 +17,7 @@ Including another URLconf
 from django.conf import settings
 from django.contrib import admin
 from django.http import FileResponse
-from django.urls import path
+from django.urls import path,include 
 from django.views.generic import TemplateView
 
 from restaurant import views
@@ -27,8 +27,13 @@ def stylesheet(request):
 
 #put this here so I could see how my html looked, will need to update this lol
 urlpatterns = [
-    path('', TemplateView.as_view(template_name='myprofile.html'), name='myprofile'),
+    path('friends/', include('friends.urls')),
+    path('users/', include('users.urls')),
+    path('cuisines/', include('cuisines.urls')),
     path('cville-eats.css', stylesheet),
     path('admin/', admin.site.urls),
     path("restaurant/", views.restaurant_page, name="restaurant_page"),
+    path('welcome/',include('welcome.urls')),
+    path('browser/',include('browser.urls')),
+    path('accounts/',include('allauth.urls'))
 ]
