@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Avg, Count
@@ -15,30 +16,19 @@ class Restaurant(models.Model):
 
     class Meta:
         db_table = "restaurant"
+        managed = False
 
 class Review(models.Model):
+    pk = models.CompositePrimaryKey("restaurant", "user")
     restaurant = models.ForeignKey(
-        "restaurant.Restaurant",
-        on_delete=models.CASCADE,
-        db_column="r_id",
-        related_name="reviews",
+        "Restaurant", on_delete=models.CASCADE, db_column="r_id"
     )
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        db_column="u_id",
-        related_name="reviews",
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, db_column="u_id"
     )
-    comment = models.TextField(null=True, blank=True)
-    rating = models.PositiveSmallIntegerField(
-        validators=[
-            MinValueValidator(1),
-            MaxValueValidator(5),
-        ]
-    )
+    comment = models.TextField(blank=True, null=True)
+    rating = models.PositiveSmallIntegerField()
     date = models.DateField()
-
-    pk = models.CompositePrimaryKey("restaurant_id", "user_id")
 
     class Meta:
         db_table = "reviews"
