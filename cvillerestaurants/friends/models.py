@@ -1,4 +1,26 @@
+from django.conf import settings
 from django.db import models
 
-# Intentionally empty for now. The Friends_with / User models are shared with
-# the rest of the team, so define them once everyone agrees on the user model.
+
+class FriendsWith(models.Model):
+    pk = models.CompositePrimaryKey("user_1", "user_2")
+
+    user_1 = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        db_column="u1_id",
+        related_name="friendships_started",
+    )
+    user_2 = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        db_column="u2_id",
+        related_name="friendships_received",
+    )
+    date_of_friendship = models.DateField(
+        db_column="date",
+    )
+
+    class Meta:
+        db_table = "friends_with"
+        managed = False
