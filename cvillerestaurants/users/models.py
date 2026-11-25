@@ -75,7 +75,6 @@ class Moderation(models.Model):
         db_table = "moderates"
         managed = False
 
-
 class UserPreference(models.Model):
     pk = models.CompositePrimaryKey("user", "cuisine")
     user = models.ForeignKey(
