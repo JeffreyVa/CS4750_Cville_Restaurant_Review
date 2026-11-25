@@ -30,6 +30,42 @@ class RestaurantPhoto(models.Model):
         managed = False
 
 
+class RestaurantLocation(models.Model):
+    location = models.CharField(max_length=255, primary_key=True)
+    restaurant = models.ForeignKey(
+        "Restaurant", on_delete=models.CASCADE, db_column="r_id"
+    )
+
+    class Meta:
+        db_table = "restaurant_location"
+        managed = False
+
+
+class RestaurantHours(models.Model):
+    pk = models.CompositePrimaryKey("restaurant", "hours_day")
+    restaurant = models.ForeignKey(
+        "Restaurant", on_delete=models.CASCADE, db_column="r_id"
+    )
+    hours_day = models.CharField(
+        max_length=9,
+        choices=[
+            ("Monday", "Monday"),
+            ("Tuesday", "Tuesday"),
+            ("Wednesday", "Wednesday"),
+            ("Thursday", "Thursday"),
+            ("Friday", "Friday"),
+            ("Saturday", "Saturday"),
+            ("Sunday", "Sunday"),
+        ],
+    )
+    hours_open_hour = models.TimeField()
+    hours_close_hour = models.TimeField()
+
+    class Meta:
+        db_table = "restaurant_hours"
+        managed = False
+
+
 class Review(models.Model):
     pk = models.CompositePrimaryKey("restaurant", "user")
     restaurant = models.ForeignKey(
