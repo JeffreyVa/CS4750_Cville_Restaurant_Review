@@ -74,3 +74,18 @@ class Moderation(models.Model):
     class Meta:
         db_table = "moderates"
         managed = False
+
+
+class UserPreference(models.Model):
+    pk = models.CompositePrimaryKey("user", "cuisine")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        db_column="u_id",
+        related_name="cuisine_preferences",
+    )
+    cuisine = models.CharField(max_length=100, db_column="u_cuisine")
+
+    class Meta:
+        db_table = "user_preferences"
+        managed = False
