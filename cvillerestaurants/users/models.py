@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 
@@ -52,4 +53,24 @@ class User(AbstractBaseUser):
 
     class Meta:
         db_table = "user"
+        managed = False
+
+
+class Moderation(models.Model):
+    banned_user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        db_column="banned_id",
+        primary_key=True,
+        related_name="moderation_record",
+    )
+    moderator = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        db_column="mod_id",
+        related_name="bans_issued",
+    )
+
+    class Meta:
+        db_table = "moderates"
         managed = False

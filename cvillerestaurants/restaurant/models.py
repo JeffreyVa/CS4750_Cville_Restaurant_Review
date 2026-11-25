@@ -18,6 +18,18 @@ class Restaurant(models.Model):
         db_table = "restaurant"
         managed = False
 
+
+class RestaurantPhoto(models.Model):
+    r_photo = models.CharField(max_length=500, primary_key=True)
+    restaurant = models.ForeignKey(
+        "Restaurant", on_delete=models.CASCADE, db_column="r_id"
+    )
+
+    class Meta:
+        db_table = "restaurant_photos"
+        managed = False
+
+
 class Review(models.Model):
     pk = models.CompositePrimaryKey("restaurant", "user")
     restaurant = models.ForeignKey(

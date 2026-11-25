@@ -2,6 +2,7 @@ from django.db import models
 
 # Create your models here.
 class RestaurantCuisine(models.Model):
+    pk = models.CompositePrimaryKey("restaurant", "cuisine")
     restaurant = models.ForeignKey(
         "restaurant.Restaurant",
         on_delete=models.CASCADE,
@@ -15,4 +16,3 @@ class RestaurantCuisine(models.Model):
     class Meta:
         db_table = "restaurant_cuisine"
         managed = False
-        unique_together = ("restaurant", "cuisine")
