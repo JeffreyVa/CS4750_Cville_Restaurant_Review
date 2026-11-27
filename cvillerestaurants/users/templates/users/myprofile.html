@@ -207,8 +207,24 @@ function renderReviews() {
   });
 }
 
-function deleteReview(r) {
+/* Saves go to the server; the page only updates once the database has. */
+const CSRF_TOKEN = "{{ csrf_token }}";
+async function postForm(url, fields) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "X-CSRFToken": CSRF_TOKEN },
+    body: new URLSearchParams(fields || {}),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || "Something went wrong. Please try again.");
+  return body;
+}
+
+async function deleteReview(r) {
   if (!confirm('Delete your review of "' + r.r_name + '"?')) return;
+  try {
+    await postForm("{% url 'delete_review' 0 %}".replace("/0/", "/" + r.r_id + "/"));
+  } catch (e) { alert(e.message); return; }
   reviews = reviews.filter(x => x.r_id !== r.r_id);
   renderProfile(); renderReviews();
 }
@@ -222,11 +238,18 @@ function openReviewDialog(r) {
   $("reviewDialog").showModal();
 }
 $("cancelReview").onclick = () => $("reviewDialog").close();
-$("reviewForm").addEventListener("submit", () => {
+$("reviewForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
   if (!editingReview) return;
-  editingReview.rating = parseInt($("rRating").value, 10);
-  editingReview.comment = $("rComment").value.trim();
-  editingReview.date = new Date().toISOString().slice(0, 10);
+  const url = "{% url 'edit_review' 0 %}".replace("/0/", "/" + editingReview.r_id + "/");
+  try {
+    const { review } = await postForm(url, {
+      rating: $("rRating").value,
+      comment: $("rComment").value.trim(),
+    });
+    Object.assign(editingReview, review);
+  } catch (e) { alert(e.message); return; }
+  $("reviewDialog").close();
   renderReviews();
 });
 
@@ -238,11 +261,18 @@ $("editProfileBtn").onclick = () => {
   $("profileDialog").showModal();
 };
 $("cancelProfile").onclick = () => $("profileDialog").close();
-$("profileForm").addEventListener("submit", () => {
-  user.f_name  = $("eFirst").value.trim() || user.f_name;
-  user.l_name  = $("eLast").value.trim()  || user.l_name;
-  user.u_photo = $("ePhoto").value.trim() || null;
-  user.bio     = $("eBio").value.trim()   || null;
+$("profileForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    const { user: saved } = await postForm("{% url 'edit_profile' %}", {
+      f_name:  $("eFirst").value.trim(),
+      l_name:  $("eLast").value.trim(),
+      u_photo: $("ePhoto").value.trim(),
+      bio:     $("eBio").value.trim(),
+    });
+    Object.assign(user, saved);
+  } catch (e) { alert(e.message); return; }
+  $("profileDialog").close();
   renderProfile();
 });
 
