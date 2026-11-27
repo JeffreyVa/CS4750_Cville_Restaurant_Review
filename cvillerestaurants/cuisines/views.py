@@ -1,3 +1,4 @@
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.utils.text import slugify
 
@@ -51,6 +52,7 @@ def _group_by_cuisine(rows):
     return cuisines
 
 
+@login_required
 def cuisines_list(request):
     me, rows = load_cuisines_page_data(request.user)
     cuisines = _group_by_cuisine(rows)

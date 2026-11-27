@@ -4,4 +4,7 @@ from . import views
 
 urlpatterns = [
     path("", views.my_profile, name="myprofile"),
+    path("edit/", views.edit_profile, name="edit_profile"),
+    path("reviews/<int:r_id>/edit/", views.edit_review, name="edit_review"),
+    path("reviews/<int:r_id>/delete/", views.remove_review, name="delete_review"),
 ]
