@@ -6,3 +6,5 @@ requests
 sqlparse==0.6.1
 python-dotenv
 mysqlclient
+pymysql
+cryptography 
