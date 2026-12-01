@@ -116,7 +116,7 @@ DATABASES = {
         "PASSWORD": os.environ["DB_PASSWORD"],
         "HOST": os.environ.get("DB_HOST", "127.0.0.1"),  # public IP for option A
         "PORT": "3306",
-        "OPTIONS": {"charset": "utf8mb4"},
+        "OPTIONS": {"charset": "utf8mb4","ssl_mode": os.environ.get("DB_SSL_MODE", "REQUIRED"),},
     }
 }
 
