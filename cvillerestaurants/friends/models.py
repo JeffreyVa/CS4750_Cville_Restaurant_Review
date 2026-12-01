@@ -18,7 +18,7 @@ class FriendsWith(models.Model):
         related_name="friendships_received",
     )
     date_of_friendship = models.DateField(
-        db_column="date",
+        db_column="date_of_friendship",
     )
 
     class Meta:
