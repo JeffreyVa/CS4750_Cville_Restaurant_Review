@@ -66,15 +66,21 @@
     <ul class="grid">
       {% for r in restaurants %}
       <li>
-        <a class="card" href="#">
-          <div class="card-img" style="background: {{ r.color }};"></div>
+        <a class="card" href="{% url 'restaurant:restaurant' r.r_id %}">
+          <div class="card-img" style="background-color: {{ r.color }};{% if r.photo %} background-image: url('{{ r.photo }}'); background-size: cover; background-position: center;{% endif %}"></div>
           <div class="card-body">
             <div class="card-top">
               <h3>{{ r.name }}</h3>
-              <span class="rating"><span class="star" aria-hidden="true">★</span> {{ r.rating }}</span>
+              <span class="rating">
+                {% if r.rating %}
+                  <span class="star" aria-hidden="true">★</span> {{ r.rating }}
+                {% else %}
+                  New
+                {% endif %}
+              </span>
             </div>
-            <p class="meta">{{ r.cuisine }} · {{ r.price }}</p>
-            <p class="reviews">{{ r.reviews }} reviews</p>
+            <p class="meta">{{ r.cuisine|default:"Cuisine not listed" }} · {{ r.price|default:"Price not listed" }}</p>
+            <p class="reviews">{{ r.reviews }} review{{ r.reviews|pluralize }}</p>
           </div>
         </a>
       </li>
