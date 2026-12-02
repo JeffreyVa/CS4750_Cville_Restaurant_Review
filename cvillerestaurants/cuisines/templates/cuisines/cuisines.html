@@ -39,9 +39,7 @@
         <ul class="restaurant-grid">
           {% for r in c.restaurants %}
             <li>
-              {# TODO: the restaurant page isn't built yet, so this link 404s for now. #}
-              {# Once it has a named URL, swap the href for: url 'restaurant' r.r_id #}
-              <a class="restaurant-card" href="/restaurants/{{ r.r_id }}/">
+              <a class="restaurant-card" href="{% url 'restaurant:restaurant' r.r_id %}">
                 <div class="restaurant-card__img tone-{{ r.tone }}"
                      {% if r.r_photo %}style="background-image: url('{{ r.r_photo }}')"{% endif %}></div>
                 <div class="restaurant-card__body">

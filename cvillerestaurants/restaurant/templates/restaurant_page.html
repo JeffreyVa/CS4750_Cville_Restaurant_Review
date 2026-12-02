@@ -6,18 +6,65 @@
 {% block content %}
 <main class="page">
     <section class="cover">
-        <h1>{{ restaurant.name }}</h1>
+        <h1>{{ restaurant.r_name }}</h1>
     </section>
 
     <section class="info-bar">
         <div class="info-bar__meta">
-            <span>{{ restaurant.address }}</span>
+            {% for location in locations %}
+                <span>{{ location.location }}</span>
+            {% empty %}
+                <span>Location not available</span>
+            {% endfor %}
+            {% if restaurant.price_range %}
+                <span>{{ restaurant.price_range }}</span>
+            {% endif %}
+            {% if restaurant.avg_rating is not None %}
+                <span class="info-bar__rating">{{ restaurant.avg_rating|floatformat:1 }} / 5</span>
+                <span>{{ restaurant.review_count }} review{{ restaurant.review_count|pluralize }}</span>
+            {% else %}
+                <span>No reviews yet</span>
+            {% endif %}
         </div>
     </section>
 
+    {% if photos %}
+        <section class="section" aria-label="Restaurant photos">
+            {% for photo in photos %}
+                <img src="{{ photo.r_photo }}" alt="{{ restaurant.r_name }}" loading="lazy">
+            {% endfor %}
+        </section>
+    {% endif %}
+
     <section class="card card--white card--shadow section">
-        <h2>About</h2>
-        <p>{{ restaurant.description }}</p>
+        <h2>Hours</h2>
+        {% for day in hours %}
+            <p>{{ day.hours_day }}: {{ day.hours_open_hour|time:"g:i A" }}–{{ day.hours_close_hour|time:"g:i A" }}</p>
+        {% empty %}
+            <p>Hours not available.</p>
+        {% endfor %}
+    </section>
+
+    <section class="card card--white card--shadow section">
+        <h2>Reviews</h2>
+        {% for review in reviews %}
+            <article class="review">
+                <div class="review__body">
+                    <div class="review__head">
+                        <div class="review__title">
+                            <span class="review__name">{{ review.user.get_full_name }}</span>
+                            <span>{{ review.rating }} / 5</span>
+                        </div>
+                        <time class="review__when" datetime="{{ review.date|date:'Y-m-d' }}">{{ review.date }}</time>
+                    </div>
+                    {% if review.comment %}
+                        <p class="review__comment">{{ review.comment }}</p>
+                    {% endif %}
+                </div>
+            </article>
+        {% empty %}
+            <p>No reviews yet.</p>
+        {% endfor %}
     </section>
 </main>
 {% endblock %}
