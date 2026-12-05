@@ -89,3 +89,20 @@ def write_review(request, r_id):
             "show_review_form": True,
         },
     )
+
+
+@login_required
+@require_POST
+def delete_review(request, r_id):
+    restaurant = get_object_or_404(Restaurant, pk=r_id)
+    deleted_count, _ = Review.objects.filter(
+        restaurant=restaurant,
+        user=request.user,
+    ).delete()
+
+    if deleted_count:
+        messages.success(request, "Your review has been deleted.")
+    else:
+        messages.error(request, "Your review could not be found.")
+
+    return redirect("restaurant:restaurant", r_id=r_id)
