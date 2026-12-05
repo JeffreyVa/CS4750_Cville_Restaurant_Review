@@ -7,74 +7,77 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static '/browse.css' %}">
+  <link rel="stylesheet" href="{% static 'browse.css' %}">
 {% endblock %}
 
 {% block content %}
+<!-- Empty form: every control below attaches to it via form="browse-form" -->
+<form method="get" id="browse-form"></form>
+
 <section class="hero">
   <h1>Find your next favorite spot in Charlottesville</h1>
-  <form class="search" method="get" role="search">
+  <div class="search" role="search">
     <span class="search-icon" aria-hidden="true"></span>
-    <input type="search" name="q" value="{{ query }}" placeholder="Search by restaurant name, cuisine, or dish..." aria-label="Search restaurants">
-    <button type="submit">Search</button>
-  </form>
+    <input form="browse-form" type="search" name="q" value="{{ query }}"
+           placeholder="Search by restaurant name..." aria-label="Search restaurants">
+    <button form="browse-form" type="submit">Search</button>
+  </div>
 </section>
 
 <div class="layout">
 
   <!-- Filters -->
   <aside class="filters">
-    <form method="get">
-      <fieldset>
-        <legend>Cuisine</legend>
-        <label><input type="checkbox" name="cuisine" value="American"> American</label>
-        <label><input type="checkbox" name="cuisine" value="Italian"> Italian</label>
-        <label><input type="checkbox" name="cuisine" value="Mexican"> Mexican</label>
-        <label><input type="checkbox" name="cuisine" value="Asian"> Asian</label>
-        <label><input type="checkbox" name="cuisine" value="Cafe"> Cafe &amp; Bakery</label>
-        <label><input type="checkbox" name="cuisine" value="Vegetarian"> Vegetarian</label>
-      </fieldset>
+    <fieldset>
+      <legend>Price</legend>
+      <label><input form="browse-form" type="checkbox" name="price" value="$"   {% if "$" in prices %}checked{% endif %}> $</label>
+      <label><input form="browse-form" type="checkbox" name="price" value="$$"  {% if "$$" in prices %}checked{% endif %}> $$</label>
+      <label><input form="browse-form" type="checkbox" name="price" value="$$$" {% if "$$$" in prices %}checked{% endif %}> $$$</label>
+    </fieldset>
 
-      <fieldset>
-        <legend>Price</legend>
-        <label><input type="checkbox" name="price" value="1"> $</label>
-        <label><input type="checkbox" name="price" value="2"> $$</label>
-        <label><input type="checkbox" name="price" value="3"> $$$</label>
-        <label><input type="checkbox" name="price" value="4"> $$$$</label>
-      </fieldset>
+    <fieldset>
+      <legend>Rating</legend>
+      <label><input form="browse-form" type="radio" name="rating" value="4" {% if min_rating == "4" %}checked{% endif %}> 4+ stars</label>
+      <label><input form="browse-form" type="radio" name="rating" value="3" {% if min_rating == "3" %}checked{% endif %}> 3+ stars</label>
+      <label><input form="browse-form" type="radio" name="rating" value="0" {% if not min_rating or min_rating == "0" %}checked{% endif %}> Any</label>
+    </fieldset>
 
-      <fieldset>
-        <legend>Rating</legend>
-        <label><input type="checkbox" name="rating" value="4"> 4+ stars</label>
-        <label><input type="checkbox" name="rating" value="3"> 3+ stars</label>
-        <label><input type="checkbox" name="rating" value="0"> Any</label>
-      </fieldset>
-    </form>
+    <button form="browse-form" type="submit" class="apply">Apply filters</button>
+    <a class="clear" href="{% url 'browse' %}">Clear all</a>
   </aside>
 
   <!-- Results -->
   <main class="results">
     <div class="results-bar">
-      <h2>{{ restaurants|length }} restaurants in Charlottesville</h2>
-      <select name="sort" aria-label="Sort restaurants">
-        <option>Sort: Rating (High to Low)</option>
-        <option>Sort: Rating (Low to High)</option>
-        <option>Sort: Most reviewed</option>
+      <h2>{{ restaurants|length }} restaurant{{ restaurants|length|pluralize }} in Charlottesville</h2>
+      <select form="browse-form" name="sort" aria-label="Sort restaurants" onchange="this.form.submit()">
+        <option value="rating_desc" {% if sort == "rating_desc" %}selected{% endif %}>Sort: Rating (High to Low)</option>
+        <option value="rating_asc"  {% if sort == "rating_asc" %}selected{% endif %}>Sort: Rating (Low to High)</option>
+        <option value="reviews"     {% if sort == "reviews" %}selected{% endif %}>Sort: Most reviewed</option>
+        <option value="name"        {% if sort == "name" %}selected{% endif %}>Sort: Name (A-Z)</option>
       </select>
     </div>
 
     <ul class="grid">
       {% for r in restaurants %}
       <li>
-        <a class="card" href="#">
-          <div class="card-img" style="background: {{ r.color }};"></div>
+        <a class="card" href="{% url 'restaurant:restaurant' r.r_id %}">
+          <div class="card-img">
+            {% if r.photo %}
+              <img src="{{ r.photo }}" alt="{{ r.r_name }}" loading="lazy">
+            {% endif %}
+          </div>
           <div class="card-body">
             <div class="card-top">
-              <h3>{{ r.name }}</h3>
-              <span class="rating"><span class="star" aria-hidden="true">★</span> {{ r.rating }}</span>
+              <h3>{{ r.r_name }}</h3>
+              {% if r.avg_rating %}
+                <span class="rating"><span class="star" aria-hidden="true">★</span> {{ r.avg_rating|floatformat:1 }}</span>
+              {% endif %}
             </div>
-            <p class="meta">{{ r.cuisine }} · {{ r.price }}</p>
-            <p class="reviews">{{ r.reviews }} reviews</p>
+            <p class="meta">{{ r.price_range|default:"Price not listed" }}</p>
+            <p class="reviews">
+              {% if r.review_count %}{{ r.review_count }} review{{ r.review_count|pluralize }}{% else %}No reviews yet{% endif %}
+            </p>
           </div>
         </a>
       </li>
@@ -83,6 +86,5 @@
       {% endfor %}
     </ul>
   </main>
-</div>
 </div>
 {% endblock %}

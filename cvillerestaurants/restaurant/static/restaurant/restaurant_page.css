@@ -1,0 +1,191 @@
+:root {
+  --accent: #d9512c;
+  --ink: #221d1a;
+  --text: #2b2b2b;
+  --muted: #7a7a7a;
+  --border: #e4e1dc;
+  --badge-bg: #fbe4c0;
+  --badge-text: #7a4a10;
+  --surface: #faf8f5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: #f3f0ec;
+}
+
+a { color: inherit; text-decoration: none; }
+
+/* ---------- Main card ---------- */
+.shell {
+  max-width: 980px;
+  margin: 28px auto 60px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 4px rgba(34, 29, 26, 0.06), 0 12px 32px rgba(34, 29, 26, 0.10);
+  overflow: hidden;
+}
+
+/* ---------- Card header ---------- */
+.hero {
+  padding: 24px 28px 26px;
+  background: linear-gradient(135deg, var(--accent), #e8703f);
+  color: #fff;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.back:hover { text-decoration: underline; }
+
+.hero h1 {
+  margin: 0 0 10px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.rating {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--badge-text);
+  background: var(--badge-bg);
+  border-radius: 999px;
+}
+
+.star { color: #e0a030; }
+
+/* ---------- Body ---------- */
+.page { padding: 24px 28px 32px; }
+
+/* Photos: first one is large, the rest sit beside it */
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.photo {
+  height: 150px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f3d9c9, #e8c3ad);
+}
+
+.photo:first-child {
+  grid-column: span 2;
+  height: 220px;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 290px;
+  gap: 28px;
+  align-items: start;
+}
+
+h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ---------- Review cards ---------- */
+.review {
+  margin-bottom: 12px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.review:hover {
+  box-shadow: 0 6px 18px rgba(34, 29, 26, 0.08);
+  transform: translateY(-1px);
+}
+
+.review-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.review-date {
+  margin: 4px 0 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.review-text {
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* ---------- Info card (hours + location) ---------- */
+.info {
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.info h2:not(:first-child) { margin-top: 26px; }
+
+.hours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hours li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hours li:last-child { border-bottom: 0; }
+.hours li span:first-child { font-weight: 600; }
+
+.info p { margin: 0; font-size: 12px; color: var(--muted); }
+.muted { color: var(--muted); }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 760px) {
+  .shell { margin: 0; border-radius: 0; box-shadow: none; }
+  .columns { grid-template-columns: 1fr; gap: 24px; }
+  .photo:first-child { grid-column: auto; height: 180px; }
+}

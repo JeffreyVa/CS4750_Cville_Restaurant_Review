@@ -1,23 +1,91 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ restaurant.name }} · Cville Eats{% endblock %}
+{% block title %}{{ restaurant.r_name }} | Cville Eats{% endblock %}
+
+{% block extra_head %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'restaurant/restaurant_page.css' %}">
+{% endblock %}
 
 {% block content %}
-<main class="page">
-    <section class="cover">
-        <h1>{{ restaurant.name }}</h1>
-    </section>
+{% get_media_prefix as MEDIA_PREFIX %}
 
-    <section class="info-bar">
-        <div class="info-bar__meta">
-            <span>{{ restaurant.address }}</span>
+<div class="shell">
+
+  <!-- Card header -->
+  <section class="hero">
+    <a class="back" href="{% url 'browse' %}">← Back to browse</a>
+    <h1>{{ restaurant.r_name }}</h1>
+    <div class="hero-meta">
+      {% if avg_rating %}
+        <span class="rating"><span class="star" aria-hidden="true">★</span> {{ avg_rating|floatformat:1 }}</span>
+        <span>{{ review_count }} review{{ review_count|pluralize }}</span>
+      {% else %}
+        <span>No reviews yet</span>
+      {% endif %}
+      {% if restaurant.price_range %}<span>· {{ restaurant.price_range }}</span>{% endif %}
+      {% if location %}<span>· {{ location.location }}</span>{% endif %}
+    </div>
+  </section>
+
+  <div class="page">
+
+    <!-- Photos -->
+    <div class="photos">
+      {% for p in photos %}
+        <div class="photo">
+          <img src="{% if p.r_photo|slice:':4' == 'http' %}{{ p.r_photo }}{% else %}{{ MEDIA_PREFIX }}{{ p.r_photo }}{% endif %}"
+               alt="{{ restaurant.r_name }}" loading="lazy">
         </div>
-    </section>
+      {% empty %}
+        <div class="photo placeholder"></div>
+      {% endfor %}
+    </div>
 
-    <section class="card card--white card--shadow section">
-        <h2>About</h2>
-        <p>{{ restaurant.description }}</p>
-    </section>
-</main>
+    <div class="columns">
+
+      <!-- Reviews -->
+      <section class="reviews-col">
+        <h2>Reviews</h2>
+        {% for rev in reviews %}
+          <article class="review">
+            <div class="review-top">
+              <strong>{{ rev.user.get_username }}</strong>
+              <span class="rating"><span class="star" aria-hidden="true">★</span> {{ rev.rating }}</span>
+            </div>
+            <p class="review-date">{{ rev.date|date:"F j, Y" }}</p>
+            {% if rev.comment %}<p class="review-text">{{ rev.comment }}</p>{% endif %}
+          </article>
+        {% empty %}
+          <p class="muted">Be the first to review.</p>
+        {% endfor %}
+      </section>
+
+      <!-- Hours + location -->
+      <aside class="info">
+        <h2>Hours</h2>
+        <ul class="hours">
+          {% for h in hours %}
+            <li>
+              <span>{{ h.hours_day }}</span>
+              <span>{{ h.hours_open_hour|time:"g:i A" }} – {{ h.hours_close_hour|time:"g:i A" }}</span>
+            </li>
+          {% empty %}
+            <li class="muted">Hours not available.</li>
+          {% endfor %}
+        </ul>
+
+        {% if location %}
+          <h2>Location</h2>
+          <p>{{ location.location }}</p>
+        {% endif %}
+      </aside>
+
+    </div>
+  </div>
+
+</div>
 {% endblock %}
