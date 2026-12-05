@@ -49,7 +49,19 @@
 
       <!-- Reviews -->
       <section class="reviews-col">
-        <h2>Reviews</h2>
+        <div class="reviews-heading">
+          <h2>Reviews</h2>
+          {% if user.is_authenticated %}
+            <button class="btn btn-primary" id="openReviewDialog" type="button">
+              {% if user_review %}Edit your review{% else %}Add review{% endif %}
+            </button>
+          {% else %}
+            <a class="btn btn-primary" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in to add a review</a>
+          {% endif %}
+        </div>
+        {% for message in messages %}
+          <p class="review-message">{{ message }}</p>
+        {% endfor %}
         {% for rev in reviews %}
           <article class="review">
             <div class="review-top">
@@ -63,6 +75,39 @@
           <p class="muted">Be the first to review.</p>
         {% endfor %}
       </section>
+
+      <dialog class="review-dialog" id="reviewDialog" aria-labelledby="reviewDialogTitle">
+        <form method="post" action="{% url 'restaurant:write_review' restaurant.r_id %}">
+          {% csrf_token %}
+          <h2 id="reviewDialogTitle">{% if user_review %}Edit your review{% else %}Write a review{% endif %} for {{ restaurant.r_name }}</h2>
+          {% if review_form.non_field_errors %}
+            <p class="form-error" role="alert">{{ review_form.non_field_errors|join:", " }}</p>
+          {% endif %}
+          <fieldset class="field star-rating-field">
+            <legend class="label">Rating</legend>
+            <div class="star-rating">
+              {% for choice in review_form.rating %}
+                {{ choice.tag }}
+                <label class="star-rating__label" for="{{ choice.id_for_label }}" aria-label="{{ choice.choice_label }} out of 5 stars" title="{{ choice.choice_label }} star{{ choice.choice_label|pluralize }}">★</label>
+              {% endfor %}
+            </div>
+            {% if review_form.rating.errors %}
+              <p class="form-error" role="alert">{{ review_form.rating.errors|join:", " }}</p>
+            {% endif %}
+          </fieldset>
+          <div class="field">
+            <label class="label" for="{{ review_form.comment.id_for_label }}">Your review <span class="muted">(optional)</span></label>
+            {{ review_form.comment }}
+            {% if review_form.comment.errors %}
+              <p class="form-error" role="alert">{{ review_form.comment.errors|join:", " }}</p>
+            {% endif %}
+          </div>
+          <div class="modal__actions">
+            <button class="btn btn-ghost" id="cancelReview" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save review</button>
+          </div>
+        </form>
+      </dialog>
 
       <!-- Hours + location -->
       <aside class="info">
@@ -88,4 +133,10 @@
   </div>
 
 </div>
+<script>
+  const reviewDialog = document.getElementById("reviewDialog");
+  document.getElementById("openReviewDialog")?.addEventListener("click", () => reviewDialog.showModal());
+  document.getElementById("cancelReview").addEventListener("click", () => reviewDialog.close());
+  {% if show_review_form %}reviewDialog.showModal();{% endif %}
+</script>
 {% endblock %}
