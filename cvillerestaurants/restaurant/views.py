@@ -19,7 +19,11 @@ def _restaurant_page_context(restaurant, user, review_form=None):
         avg_rating=Avg("rating"),
         review_count=Count("rating"),
     )
-    reviews = restaurant.review_set.select_related("user").order_by("-date")
+    reviews = (
+        restaurant.review_set.select_related("user")
+        .annotate(user_review_count=Count("user__review"))
+        .order_by("-date")
+    )
     user_review = (
         reviews.filter(user=user).first()
         if user.is_authenticated

@@ -33,81 +33,18 @@
 
   <div class="page">
 
-    <!-- Photos -->
-    <div class="photos">
-      {% for p in photos %}
-        <div class="photo">
-          <img src="{% if p.r_photo|slice:':4' == 'http' %}{{ p.r_photo }}{% else %}{{ MEDIA_PREFIX }}{{ p.r_photo }}{% endif %}"
-               alt="{{ restaurant.r_name }}" loading="lazy">
-        </div>
-      {% empty %}
-        <div class="photo placeholder"></div>
-      {% endfor %}
-    </div>
-
-    <div class="columns">
-
-      <!-- Reviews -->
-      <section class="reviews-col">
-        <div class="reviews-heading">
-          <h2>Reviews</h2>
-          {% if user.is_authenticated %}
-            <button class="btn btn-primary" id="openReviewDialog" type="button">
-              {% if user_review %}Edit your review{% else %}Add review{% endif %}
-            </button>
-          {% else %}
-            <a class="btn btn-primary" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in to add a review</a>
-          {% endif %}
-        </div>
-        {% for message in messages %}
-          <p class="review-message">{{ message }}</p>
-        {% endfor %}
-        {% for rev in reviews %}
-          <article class="review">
-            <div class="review-top">
-              <strong>{{ rev.user.get_username }}</strong>
-              <span class="rating"><span class="star" aria-hidden="true">★</span> {{ rev.rating }}</span>
-            </div>
-            <p class="review-date">{{ rev.date|date:"F j, Y" }}</p>
-            {% if rev.comment %}<p class="review-text">{{ rev.comment }}</p>{% endif %}
-          </article>
+    <div class="overview">
+      <!-- Photos -->
+      <div class="photos">
+        {% for p in photos %}
+          <div class="photo">
+            <img src="{% if p.r_photo|slice:':4' == 'http' %}{{ p.r_photo }}{% else %}{{ MEDIA_PREFIX }}{{ p.r_photo }}{% endif %}"
+                 alt="{{ restaurant.r_name }}" loading="lazy">
+          </div>
         {% empty %}
-          <p class="muted">Be the first to review.</p>
+          <div class="photo placeholder"></div>
         {% endfor %}
-      </section>
-
-      <dialog class="review-dialog" id="reviewDialog" aria-labelledby="reviewDialogTitle">
-        <form method="post" action="{% url 'restaurant:write_review' restaurant.r_id %}">
-          {% csrf_token %}
-          <h2 id="reviewDialogTitle">{% if user_review %}Edit your review{% else %}Write a review{% endif %} for {{ restaurant.r_name }}</h2>
-          {% if review_form.non_field_errors %}
-            <p class="form-error" role="alert">{{ review_form.non_field_errors|join:", " }}</p>
-          {% endif %}
-          <fieldset class="field star-rating-field">
-            <legend class="label">Rating</legend>
-            <div class="star-rating">
-              {% for choice in review_form.rating %}
-                {{ choice.tag }}
-                <label class="star-rating__label" for="{{ choice.id_for_label }}" aria-label="{{ choice.choice_label }} out of 5 stars" title="{{ choice.choice_label }} star{{ choice.choice_label|pluralize }}">★</label>
-              {% endfor %}
-            </div>
-            {% if review_form.rating.errors %}
-              <p class="form-error" role="alert">{{ review_form.rating.errors|join:", " }}</p>
-            {% endif %}
-          </fieldset>
-          <div class="field">
-            <label class="label" for="{{ review_form.comment.id_for_label }}">Your review <span class="muted">(optional)</span></label>
-            {{ review_form.comment }}
-            {% if review_form.comment.errors %}
-              <p class="form-error" role="alert">{{ review_form.comment.errors|join:", " }}</p>
-            {% endif %}
-          </div>
-          <div class="modal__actions">
-            <button class="btn btn-ghost" id="cancelReview" type="button">Cancel</button>
-            <button class="btn btn-primary" type="submit">Save review</button>
-          </div>
-        </form>
-      </dialog>
+      </div>
 
       <!-- Hours + location -->
       <aside class="info">
@@ -128,8 +65,84 @@
           <p>{{ location.location }}</p>
         {% endif %}
       </aside>
-
     </div>
+
+    <!-- Reviews -->
+    <section class="reviews-col">
+      <div class="reviews-heading">
+        <h2>Reviews</h2>
+        {% if user.is_authenticated %}
+          <button class="btn btn-primary" id="openReviewDialog" type="button">
+            {% if user_review %}Edit your review{% else %}Add review{% endif %}
+          </button>
+        {% else %}
+          <a class="btn btn-primary" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in to add a review</a>
+        {% endif %}
+      </div>
+      {% for message in messages %}
+        <p class="review-message">{{ message }}</p>
+      {% endfor %}
+      {% for rev in reviews %}
+        <article class="review">
+          <div class="review-top">
+            <div class="review-author-line">
+              {% if rev.user.u_photo %}
+                <span class="avatar avatar--sm review-avatar"><img src="{{ rev.user.u_photo }}" alt=""></span>
+              {% else %}
+                <span class="avatar avatar--sm review-avatar" aria-hidden="true">{{ rev.user.first_name|slice:":1"|upper }}{{ rev.user.last_name|slice:":1"|upper }}</span>
+              {% endif %}
+              <div class="review-author-details">
+                <div class="review-author-heading">
+                  <strong class="review-author">{{ rev.user.get_full_name }}</strong>
+                  <span class="review-count">{{ rev.user_review_count }} review{{ rev.user_review_count|pluralize }}</span>
+                </div>
+                <div class="review-meta">
+                  <span class="rating"><span class="star" aria-hidden="true">★</span> {{ rev.rating }}/5</span>
+                  <span class="review-date">{{ rev.date|date:"F j, Y" }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% if rev.comment %}<p class="review-text">{{ rev.comment }}</p>{% endif %}
+        </article>
+      {% empty %}
+        <p class="muted">Be the first to review.</p>
+      {% endfor %}
+    </section>
+
+    <dialog class="review-dialog" id="reviewDialog" aria-labelledby="reviewDialogTitle">
+      <form method="post" action="{% url 'restaurant:write_review' restaurant.r_id %}">
+        {% csrf_token %}
+        <h2 id="reviewDialogTitle">{% if user_review %}Edit your review{% else %}Write a review{% endif %} for {{ restaurant.r_name }}</h2>
+        {% if review_form.non_field_errors %}
+          <p class="form-error" role="alert">{{ review_form.non_field_errors|join:", " }}</p>
+        {% endif %}
+        <fieldset class="field star-rating-field">
+          <legend class="label">Rating</legend>
+          <div class="star-rating">
+            {% for choice in review_form.rating %}
+              {{ choice.tag }}
+              <label class="star-rating__label" for="{{ choice.id_for_label }}" aria-label="{{ choice.choice_label }} out of 5 stars" title="{{ choice.choice_label }} star{{ choice.choice_label|pluralize }}">★</label>
+            {% endfor %}
+          </div>
+          {% if review_form.rating.errors %}
+            <p class="form-error" role="alert">{{ review_form.rating.errors|join:", " }}</p>
+          {% endif %}
+        </fieldset>
+        <div class="field">
+          <label class="label" for="{{ review_form.comment.id_for_label }}">Your review <span class="muted">(optional)</span></label>
+          {{ review_form.comment }}
+          {% if review_form.comment.errors %}
+            <p class="form-error" role="alert">{{ review_form.comment.errors|join:", " }}</p>
+          {% endif %}
+        </div>
+        <div class="modal__actions">
+          <button class="btn btn-ghost" id="cancelReview" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save review</button>
+        </div>
+      </form>
+    </dialog>
+
   </div>
 
 </div>
