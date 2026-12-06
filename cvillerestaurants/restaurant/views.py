@@ -4,6 +4,7 @@ from datetime import date
 from django.db.models import Avg, Count
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import OperationalError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -66,18 +67,29 @@ def restaurant_page(request, r_id):
 @require_POST
 def write_review(request, r_id):
     restaurant = get_object_or_404(Restaurant, pk=r_id)
+
+    if request.user.is_banned:
+        messages.error(request, "Your account is banned, so you can't post or edit reviews.")
+        return redirect("restaurant:restaurant", r_id=r_id)
+
     review_form = ReviewForm(request.POST)
 
     if review_form.is_valid():
-        Review.objects.update_or_create(
-            restaurant=restaurant,
-            user=request.user,
-            defaults={
-                "rating": review_form.cleaned_data["rating"],
-                "comment": review_form.cleaned_data["comment"].strip() or None,
-                "date": date.today(),
-            },
-        )
+        try:
+            Review.objects.update_or_create(
+                restaurant=restaurant,
+                user=request.user,
+                defaults={
+                    "rating": review_form.cleaned_data["rating"],
+                    "comment": review_form.cleaned_data["comment"].strip() or None,
+                    "date": date.today(),
+                },
+            )
+        except OperationalError as exc:
+            if exc.args and exc.args[0] == 1644:
+                messages.error(request, exc.args[1])
+                return redirect("restaurant:restaurant", r_id=r_id)
+            raise
         messages.success(request, "Your review has been saved.")
         return redirect("restaurant:restaurant", r_id=r_id)
 

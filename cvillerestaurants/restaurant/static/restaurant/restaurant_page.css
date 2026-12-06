@@ -21,7 +21,6 @@ body {
 
 a { color: inherit; text-decoration: none; }
 
-/* ---------- Main card ---------- */
 .shell {
   max-width: 980px;
   margin: 28px auto 60px;
@@ -31,7 +30,6 @@ a { color: inherit; text-decoration: none; }
   overflow: hidden;
 }
 
-/* ---------- Card header ---------- */
 .hero {
   padding: 24px 28px 26px;
   background: linear-gradient(135deg, var(--accent), #e8703f);
@@ -74,7 +72,6 @@ a { color: inherit; text-decoration: none; }
 
 .star { color: #e0a030; }
 
-/* ---------- Body ---------- */
 .page { padding: 24px 28px 32px; }
 
 /* Photos: first one is large, the rest sit beside it */
@@ -118,7 +115,6 @@ h2 {
   color: var(--ink);
 }
 
-/* ---------- Review cards ---------- */
 .review {
   display: block;
   margin-bottom: 12px;
@@ -180,7 +176,6 @@ h2 {
   line-height: 1.55;
 }
 
-/* ---------- Info card (hours + location) ---------- */
 .info {
   padding: 20px;
   background: var(--surface);
@@ -268,7 +263,6 @@ h2 {
 
 .form-error { margin: 6px 0 0; color: #a52d22; }
 
-/* ---------- Small screens ---------- */
 @media (max-width: 760px) {
   .shell { margin: 0; border-radius: 0; box-shadow: none; }
   .overview { grid-template-columns: 1fr; }
@@ -278,3 +272,16 @@ h2 {
 @media (max-width: 480px) {
   .review-author-line { gap: 10px; }
 }
+
+.review-mod-form { display: inline; margin: 0; }
+.review-mod-btn {
+  background: none;
+  border: 1px solid var(--color-border, #ddd);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--color-muted, #777);
+  cursor: pointer;
+}
+.review-mod-btn:hover { color: var(--color-danger, #b3261e); border-color: currentColor; }
