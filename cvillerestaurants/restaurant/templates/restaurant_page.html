@@ -102,6 +102,12 @@
                 </div>
               </div>
             </div>
+            {% if user.is_authenticated and user.pk == rev.user_id %}
+              <form class="review-delete-form" method="post" action="{% url 'restaurant:delete_review' restaurant.r_id %}" onsubmit="return confirm('Delete your review?');">
+                {% csrf_token %}
+                <button class="review-delete-button" type="submit">Delete review</button>
+              </form>
+            {% endif %}
           </div>
           {% if rev.comment %}<p class="review-text">{{ rev.comment }}</p>{% endif %}
         </article>
