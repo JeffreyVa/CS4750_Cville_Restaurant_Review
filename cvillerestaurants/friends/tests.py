@@ -9,7 +9,13 @@ from django.urls import reverse
 
 from .data import load_friends_page_data
 from .models import FriendRequest, FriendsWith
-from .views import add_friend, friends_list, remove_friend
+from .views import (
+    accept_friend_request,
+    add_friend,
+    friend_requests,
+    friends_list,
+    remove_friend,
+)
 
 REMOVE_BUTTON = 'type="button" data-remove>Remove'
 ME = {
@@ -125,6 +131,7 @@ class FriendRequestViewTests(SimpleTestCase):
             email="dev@example.com",
             u_photo=None,
             bio="Biryani fan.",
+            get_full_name=lambda: "Dev Patel",
         )
         self.user_model = SimpleNamespace(
             DoesNotExist=type("DoesNotExist", (Exception,), {}),
@@ -143,6 +150,26 @@ class FriendRequestViewTests(SimpleTestCase):
 
     def _atomic_patch(self):
         return patch("friends.views.transaction.atomic", return_value=nullcontext())
+
+    def test_lists_only_incoming_friend_requests_with_sender_details(self):
+        request = RequestFactory().get("/friends/requests/")
+        request.user = self.user
+        pending = SimpleNamespace(sender=self.friend, sender_id=self.friend.pk)
+        requests = Mock()
+        requests.select_related.return_value.order_by.return_value = [pending]
+
+        with patch.object(
+            FriendRequest.objects,
+            "filter",
+            return_value=requests,
+        ) as filter_requests:
+            response = friend_requests(request)
+
+        filter_requests.assert_called_once_with(recipient=self.user)
+        response_data = json.loads(response.content)
+        self.assertEqual(len(response_data["requests"]), 1)
+        self.assertEqual(response_data["requests"][0]["name"], "Dev Patel")
+        self.assertEqual(response_data["requests"][0]["sender_id"], self.friend.pk)
 
     def test_sends_request_when_no_friendship_or_reverse_request_exists(self):
         request = self._post("/friends/add/", {"email": self.friend.email})
@@ -249,6 +276,53 @@ class FriendRequestViewTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json.loads(response.content), {"ok": True})
 
+    def test_accepts_incoming_request_and_removes_pending_row(self):
+        request = self._post("/friends/requests/accept/", {"sender_id": "9"})
+        incoming_request = SimpleNamespace(sender=self.friend, sender_id=9)
+        incoming = Mock()
+        incoming.filter.return_value.first.return_value = incoming_request
+        no_friendship = Mock()
+        no_friendship.first.return_value = None
+        friendship = SimpleNamespace(date_of_friendship=date(2026, 12, 6))
+        removed_requests = Mock()
+        remaining_requests = Mock()
+        remaining_requests.count.return_value = 0
+
+        with (
+            self._atomic_patch(),
+            patch("friends.views.get_user_model", return_value=self.user_model),
+            patch.object(
+                FriendRequest.objects,
+                "select_for_update",
+                return_value=incoming,
+            ),
+            patch.object(
+                FriendsWith.objects,
+                "filter",
+                return_value=no_friendship,
+            ),
+            patch.object(
+                FriendsWith.objects,
+                "get_or_create",
+                return_value=(friendship, True),
+            ) as create_friendship,
+            patch.object(
+                FriendRequest.objects,
+                "filter",
+                side_effect=[removed_requests, remaining_requests],
+            ) as filter_requests,
+        ):
+            response = accept_friend_request(request)
+
+        self.assertEqual(response.status_code, 200)
+        response_data = json.loads(response.content)
+        self.assertEqual(response_data["status"], "friends")
+        self.assertEqual(response_data["friend"]["name"], "Dev Patel")
+        self.assertEqual(response_data["pending_request_count"], 0)
+        create_friendship.assert_called_once()
+        removed_requests.delete.assert_called_once()
+        self.assertEqual(filter_requests.call_count, 2)
+
 
 class FriendsPageTests(SimpleTestCase):
     def get(self, **params):
@@ -259,7 +333,8 @@ class FriendsPageTests(SimpleTestCase):
         with patch(
             "friends.views.load_friends_page_data",
             return_value=(dict(ME), [dict(friend) for friend in FRIENDS]),
-        ):
+        ), patch("friends.views.FriendRequest.objects.filter") as pending_requests:
+            pending_requests.return_value.count.return_value = 0
             return friends_list(request)
 
     def test_page_lists_friends_from_the_data_source(self):
@@ -298,5 +373,7 @@ class FriendsPageTests(SimpleTestCase):
 
         self.assertContains(response, 'id="addDialog"')
         self.assertContains(response, 'id="removeDialog"')
+        self.assertContains(response, 'id="friendRequestsDialog"')
+        self.assertContains(response, 'id="friendRequestsBtn"')
         self.assertContains(response, 'id="friendCardTemplate"')
         self.assertContains(response, REMOVE_BUTTON, count=len(FRIENDS) + 1)
