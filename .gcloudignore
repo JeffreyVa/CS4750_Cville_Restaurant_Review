@@ -1,0 +1,14 @@
+# `gcloud run deploy --source .` SHOULD NOT upload to gcp 
+.gcloudignore
+.git
+.gitignore
+.env
+**/.env
+venv/
+**/venv/
+**/__pycache__/
+*.pyc
+.vscode/
+db/
+staticfiles/
+**/staticfiles/
