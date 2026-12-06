@@ -1,0 +1,12 @@
+# Never put secrets, local environments or Git history in the image.
+.env
+**/.env
+.git
+venv/
+**/venv/
+**/__pycache__/
+*.pyc
+.vscode/
+db/
+staticfiles/
+**/staticfiles/
