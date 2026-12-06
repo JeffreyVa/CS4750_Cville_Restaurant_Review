@@ -4,7 +4,8 @@ steps that they would need to complete to run this project successfully. Afterwa
 verified and edited the output by making sure that these steps work to set up the environment
 and all that people would need to run this. It is correct that these are all steps that a 
 new member of the team would need to do to make everything run right because these are also
-steps we had to take when setting up.-->
+steps we had to take when setting up. It also explained how to set up Google Cloud Run and 
+deploy it on GCP.-->
 
 # Cville Eats — Charlottesville Restaurant Reviews
 
@@ -84,3 +85,75 @@ uses MySQL 8's `caching_sha2_password` login, which needs encryption.
 | My Profile | Edit profile, edit and delete your reviews, friends, preferences | `user`, `reviews`, `friends_with`, `user_preferences` |
 | Friends | Your friends list | `friends_with`, `user` |
 | Moderation (moderators only) | Ban and unban users | `moderates`, `user` (via `sp_ban_user` and the moderates triggers) |
+
+## Deploy to Google Cloud Run
+
+The live app runs on **Cloud Run** (service `cville-eats`, region `us-east4`), built from the
+`Dockerfile` in the repo root. It connects to Cloud SQL through Cloud Run's built-in Cloud SQL
+connection (a socket at `/cloudsql/cs4750db-511816:us-east4:cs4750recovered`), so it needs no
+authorized-network entry, and that connection is already encrypted (hence `DB_SSL_MODE=DISABLED`).
+Secrets live in Secret Manager, never in the repo or the image.
+
+### One-time setup (project admin, in Cloud Shell)
+
+```bash
+gcloud config set project cs4750db-511816
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
+  artifactregistry.googleapis.com secretmanager.googleapis.com sqladmin.googleapis.com
+
+# Store the 3 secrets. Each command asks for the value; nothing is shown or saved in history.
+# For the Django key, make a new one: python3 -c "import secrets; print(secrets.token_urlsafe(50))"
+read -rs -p "Django secret key: " V; printf '%s' "$V" | gcloud secrets create django-secret-key --data-file=-; unset V; echo
+read -rs -p "cville_app DB password: " V; printf '%s' "$V" | gcloud secrets create db-password --data-file=-; unset V; echo
+read -rs -p "Google client secret: " V; printf '%s' "$V" | gcloud secrets create google-client-secret --data-file=-; unset V; echo
+
+# Let Cloud Run (and its builds) reach Cloud SQL and read the secrets.
+PROJECT_NUMBER=$(gcloud projects describe cs4750db-511816 --format='value(projectNumber)')
+SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+for ROLE in roles/cloudsql.client roles/secretmanager.secretAccessor roles/run.builder; do
+  gcloud projects add-iam-policy-binding cs4750db-511816 --member="serviceAccount:$SA" --role="$ROLE" --condition=None
+done
+```
+
+### First deploy
+
+From a copy of the repo in Cloud Shell (`git clone` it; for a private repo run `gh auth login`
+first, or upload a zip):
+
+```bash
+cd CS4750_Cville_Restaurant_Review
+gcloud run deploy cville-eats --source . --region us-east4 --allow-unauthenticated \
+  --add-cloudsql-instances cs4750db-511816:us-east4:cs4750recovered \
+  --set-env-vars "DJANGO_DEBUG=False,DJANGO_ALLOWED_HOSTS=.run.app,DB_HOST=/cloudsql/cs4750db-511816:us-east4:cs4750recovered,DB_USER=cville_app,DB_SSL_MODE=DISABLED,GOOGLE_CLIENT_ID=<the client ID from .env>" \
+  --set-secrets "DJANGO_SECRET_KEY=django-secret-key:latest,DB_PASSWORD=db-password:latest,GOOGLE_CLIENT_SECRET=google-client-secret:latest"
+```
+
+Answer **Y** if it offers to create an Artifact Registry repository. The build takes a few
+minutes and ends by printing the **Service URL** (`https://cville-eats-….us-east4.run.app`).
+
+### After the first deploy
+
+1. **Trust the URL for form posts:**
+   `gcloud run services update cville-eats --region us-east4 --update-env-vars DJANGO_CSRF_TRUSTED_ORIGINS=https://<service URL host>`
+2. **Google sign-in:** in the Google Cloud project that owns the OAuth client, go to
+   APIs & Services → Credentials → the OAuth 2.0 Client ID → **Authorized redirect URIs**, and add
+   `https://<service URL host>/accounts/google/login/callback/`. If the OAuth consent screen is
+   in "Testing" mode, add every demo Google account as a test user.
+3. **Check it:** open the Service URL, sign in, browse, write a review.
+
+### Redeploy after code changes
+
+`git pull`, then `gcloud run deploy cville-eats --source . --region us-east4`. This keeps the
+environment variables, secrets and Cloud SQL connection from the previous deploy.
+
+### Demo day and troubleshooting
+
+- Keep one instance warm so the first page loads fast:
+  `gcloud run services update cville-eats --region us-east4 --min-instances 1`
+  (set it back to `0` afterwards, since a warm instance is billed).
+- Logs: `gcloud run services logs read cville-eats --region us-east4 --limit 50`
+- `ERROR 1370 … execute command denied … sp_ban_user`: the app account lost its procedure
+  permissions (happens if `02_advanced_sql.sql` is re-run). As root, re-run the three
+  `GRANT EXECUTE ON PROCEDURE restaurant_reviews.<procedure> TO 'cville_app_role';` lines.
+- `DisallowedHost` or `CSRF verification failed`: check `DJANGO_ALLOWED_HOSTS` and
+  `DJANGO_CSRF_TRUSTED_ORIGINS` (after-deploy step 1).
