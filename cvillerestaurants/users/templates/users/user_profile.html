@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ profile_user.get_full_name }} | Cville Eats{% endblock %}
+
+{% block content %}
+  <main class="page">
+
+    <header class="profile-header">
+      <div class="profile-header__id">
+        <span class="avatar avatar--lg" id="profileAvatar"></span>
+        <div>
+          <h1><span id="fullName"></span><span id="badges"></span></h1>
+          <div class="stat-line" id="stats"></div>
+        </div>
+      </div>
+
+      {% if request.user.is_mod and not profile_user.is_mod %}
+        <form method="post"
+              action="{% if profile_user.is_banned %}{% url 'unban_user' profile_user.pk %}{% else %}{% url 'ban_user' profile_user.pk %}{% endif %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn btn-ghost" type="submit">
+            {% if profile_user.is_banned %}Unban{% else %}Ban{% endif %}
+          </button>
+        </form>
+      {% endif %}
+    </header>
+
+    <section class="card">
+      <h2>Profile details</h2>
+      <dl class="details">
+        <dt>Bio</dt>               <dd id="dBio"></dd>
+        <dt>Role</dt>              <dd id="dRole"></dd>
+        <dt>Account status</dt>    <dd id="dStatus"></dd>
+        <dt>Favorite cuisines</dt> <dd><div class="chips" id="dCuisines"></div></dd>
+      </dl>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <h2 id="reviewsTitle"></h2>
+        <select class="select select--sort" id="sort" aria-label="Sort reviews">
+          <option value="recent">Sort: Most Recent</option>
+          <option value="oldest">Sort: Oldest</option>
+          <option value="high">Sort: Highest Rated</option>
+          <option value="low">Sort: Lowest Rated</option>
+        </select>
+      </div>
+      <div id="reviewList"></div>
+    </section>
+
+    <p><a class="link small" href="{% url 'friends' %}">← Back to friends</a></p>
+  </main>
+
+  {{ profile_data|json_script:"profile-data" }}
+  <script>
+const profileData = JSON.parse(document.getElementById("profile-data").textContent);
+const user = profileData.user;
+const preferences = profileData.preferences;
+const friends = profileData.friends;
+const reviews = profileData.reviews;
+
+const $ = id => document.getElementById(id);
+const TONES = ["clay", "terracotta", "sage", "amber", "marigold", "plum"];
+const initials = (f, l) => (((f || "")[0] || "") + ((l || "")[0] || "")).toUpperCase();
+const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+
+function setAvatar(el, photo, f, l) {
+  el.textContent = "";
+  if (photo) {
+    const img = document.createElement("img");
+    img.src = photo; img.alt = "";
+    img.onerror = () => { el.textContent = initials(f, l); };
+    el.appendChild(img);
+  } else {
+    el.textContent = initials(f, l);
+  }
+}
+
+function timeAgo(dateStr) {
+  const days = Math.floor((Date.now() - new Date(dateStr + "T00:00:00")) / 86400000);
+  if (days < 1)   return "today";
+  if (days < 14)  return plural(days, "day") + " ago";
+  if (days < 30)  return plural(Math.floor(days / 7), "week") + " ago";
+  if (days < 365) return plural(Math.floor(days / 30), "month") + " ago";
+  return plural(Math.floor(days / 365), "year") + " ago";
+}
+
+const fmtDate = d => new Date(d + "T00:00:00").toLocaleDateString(undefined,
+  { year: "numeric", month: "short", day: "numeric" });
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function renderProfile() {
+  setAvatar($("profileAvatar"), user.u_photo, user.f_name, user.l_name);
+  $("fullName").textContent = user.f_name + " " + user.l_name;
+
+  const badges = $("badges");
+  badges.textContent = "";
+  if (user.is_mod)    badges.appendChild(el("span", "badge", "Moderator"));
+  if (user.is_banned) badges.appendChild(el("span", "badge badge--danger", "Banned"));
+
+  const stats = $("stats");
+  stats.textContent = "";
+  [plural(reviews.length, "Review"), plural(friends.length, "Friend"),
+   plural(preferences.length, "Favorite Cuisine")].forEach((t, i) => {
+    if (i) stats.appendChild(el("span", "sep"));
+    stats.appendChild(document.createTextNode(t));
+  });
+
+  $("dBio").textContent = user.bio || "No bio yet.";
+  $("dBio").className = user.bio ? "" : "muted";
+  $("dRole").textContent = user.is_mod ? "Moderator" : "Member";
+  $("dStatus").textContent = user.is_banned ? "Banned" : "Active";
+
+  const cu = $("dCuisines");
+  cu.textContent = "";
+  if (!preferences.length) cu.appendChild(el("span", "muted", "None selected"));
+  preferences.forEach(c => cu.appendChild(el("span", "chip", c)));
+}
+
+function sortedReviews() {
+  const list = reviews.slice();
+  switch ($("sort").value) {
+    case "oldest": return list.sort((a, b) => a.date.localeCompare(b.date));
+    case "high":   return list.sort((a, b) => b.rating - a.rating || b.date.localeCompare(a.date));
+    case "low":    return list.sort((a, b) => a.rating - b.rating || b.date.localeCompare(a.date));
+    default:       return list.sort((a, b) => b.date.localeCompare(a.date));
+  }
+}
+
+const RESTAURANT_URL = "{% url 'restaurant:restaurant' 0 %}";   // "/restaurant/0/"
+
+function renderReviews() {
+  $("reviewsTitle").textContent = plural(reviews.length, "Review");
+  const box = $("reviewList");
+  box.textContent = "";
+  if (!reviews.length) {
+    box.appendChild(el("div", "empty-state", user.f_name + " hasn't written any reviews yet."));
+    return;
+  }
+  sortedReviews().forEach(r => {
+    const row = el("article", "review");
+
+    const thumb = el("div", "review__thumb tone-" + TONES[r.r_id % 6]);
+    if (r.r_photo) thumb.style.backgroundImage = "url(" + JSON.stringify(r.r_photo) + ")";
+
+    const title = el("div", "review__title");
+    const name = el("a", "review__name", r.r_name);
+    name.href = RESTAURANT_URL.replace("/0/", "/" + r.r_id + "/");
+    const stz = el("span", "stars", stars(r.rating));
+    stz.setAttribute("aria-label", r.rating + " out of 5 stars");
+    const when = el("span", "review__when", timeAgo(r.date));
+    when.title = fmtDate(r.date);
+    title.append(name, stz, when);
+
+    const body = el("div", "review__body");
+    const head = el("div", "review__head");
+    head.append(title);
+    body.append(head, el("p", "review__comment", r.comment || ""));
+
+    row.append(thumb, body);
+    box.appendChild(row);
+  });
+}
+
+$("sort").onchange = renderReviews;
+
+renderProfile();
+renderReviews();
+</script>
+{% endblock %}

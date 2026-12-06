@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, OperationalError, connection
-from django.http import JsonResponse
+from django.http import JsonResponse,Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -17,6 +17,23 @@ from .models import Moderation, User
 def my_profile(request):
     return render(request, "users/myprofile.html", {
         "profile_data": data.load_profile_page_data(request.user),
+    })
+
+@login_required
+def user_profile(request, u_id):
+    if u_id == request.user.pk:
+        return redirect("myprofile")
+
+    profile_user = get_object_or_404(User, pk=u_id)
+    if profile_user.is_banned and not request.user.is_mod:
+        raise Http404  # hide banned accounts from regular users
+
+    profile_data = data.load_profile_page_data(profile_user)
+    profile_data["user"].pop("email", None)   # don't expose other users' emails
+
+    return render(request, "users/user_profile.html", {
+        "profile_user": profile_user,
+        "profile_data": profile_data,
     })
 
 

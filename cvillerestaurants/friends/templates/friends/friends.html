@@ -1,15 +1,11 @@
 {% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Friends · Cville Eats</title>
-<link rel="stylesheet" href="/cville-eats.css">
-<link rel="stylesheet" href="{% static 'friends/friends.css' %}">
-</head>
-<body>
+
+{% block title %}Friends | Cville Eats{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'friends/friends.css' %}">
+{% endblock %}
 
 {% block content %}
 <main class="page">
@@ -102,6 +98,7 @@
 <script>
 (() => {
   const TONES = ["clay", "terracotta", "sage", "amber", "marigold", "plum"];
+  const PROFILE_URL = "{% url 'user_profile' 0 %}";   // "/users/0/"
 
   const grid       = document.getElementById("friendsGrid");
   const emptyState = document.getElementById("emptyState");
@@ -316,6 +313,8 @@
       avatar.className = "avatar avatar--md tone-" + friend.tone;
     }
     card.querySelector('[data-slot="name"]').textContent = friend.name;
+    card.querySelector('[data-slot="profile"]').href =
+      PROFILE_URL.replace("/0/", "/" + friend.u_id + "/");
     const date = new Date(friend.date_of_friendship + "T00:00:00");
     card.querySelector('[data-slot="since"]').textContent =
       "Friends since " + date.toLocaleDateString("en-US", {
@@ -378,6 +377,3 @@
 })();
 </script>
 {% endblock %}
-
-</body>
-</html>

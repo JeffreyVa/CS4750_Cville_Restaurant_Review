@@ -18,7 +18,8 @@
   </div>
   <p class="friend-card__bio" data-slot="bio">{{ f.bio|default:"No bio yet." }}</p>
   <div class="friend-card__actions">
-    <a class="link small" href="#">View profile</a>
+    <a class="link small" data-slot="profile"
+       href="{% if f %}{% url 'user_profile' f.u_id %}{% else %}#{% endif %}">View profile</a>
     <button class="link-action link-action--danger" type="button" data-remove>Remove</button>
   </div>
 </li>
