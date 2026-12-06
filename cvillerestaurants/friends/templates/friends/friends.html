@@ -21,6 +21,7 @@
     </div>
     <button class="btn btn-primary" type="button" id="addFriendBtn">Add Friend</button>
   </header>
+  <p class="friends-message" id="friendActionMessage" role="status" hidden></p>
 
   <form class="friends-toolbar" method="get" role="search">
     <label class="visually-hidden" for="q">Search friends</label>
@@ -53,12 +54,14 @@
 <!-- Add-friend popup (uses dialog.modal from cville-eats.css) -->
 <dialog class="modal" id="addDialog" aria-labelledby="addTitle">
   <form method="dialog" id="addForm">
+    {% csrf_token %}
     <h2 id="addTitle">Add friend</h2>
     <div class="field">
       <label class="label" for="addEmail">Friend's email</label>
       <input class="input" id="addEmail" name="email" type="email" required
              maxlength="254" placeholder="name@example.com" autocomplete="off" autofocus>
     </div>
+    <p class="friends-form-error" id="addError" role="alert" hidden></p>
     <div class="modal__actions">
       <!-- formnovalidate lets Cancel close the popup even when the email box is empty -->
       <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
@@ -72,6 +75,7 @@
   <form method="dialog">
     <h2 id="removeTitle">Remove friend?</h2>
     <p class="muted">Are you sure you want to remove <strong id="removeName"></strong> from your friends?</p>
+    <p class="friends-form-error" id="removeError" role="alert" hidden></p>
     <div class="modal__actions">
       <button class="btn btn-ghost" value="cancel" autofocus>Cancel</button>
       <button class="btn btn-primary" value="confirm">Remove</button>
@@ -81,16 +85,37 @@
 
 <script>
 (() => {
-  // NOTE: adding and removing only change this page until it's refreshed.
-  // TODO: send these to the server once the Friends_with model exists.
   const TONES = ["clay", "terracotta", "sage", "amber", "marigold", "plum"];
-  const MY_EMAIL = "{{ me.email|escapejs }}".toLowerCase();
 
   const grid       = document.getElementById("friendsGrid");
   const emptyState = document.getElementById("emptyState");
   const countEl    = document.getElementById("friendCount");
   const cardTpl    = document.getElementById("friendCardTemplate");
+  const actionMessage = document.getElementById("friendActionMessage");
   let total = {{ total }};
+  const csrfToken = document.querySelector('#addForm [name="csrfmiddlewaretoken"]').value;
+
+  async function postForm(url, fields) {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "X-CSRFToken": csrfToken },
+      body: new URLSearchParams(fields),
+    });
+
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("The server returned an invalid response.");
+    }
+    if (!response.ok) throw new Error(result.error || "The request failed.");
+    return result;
+  }
+
+  function showMessage(message) {
+    actionMessage.textContent = message;
+    actionMessage.hidden = false;
+  }
 
   function refresh() {
     countEl.textContent = total + " friend" + (total === 1 ? "" : "s");
@@ -114,59 +139,69 @@
   const addDialog  = document.getElementById("addDialog");
   const addForm    = document.getElementById("addForm");
   const emailInput = document.getElementById("addEmail");
+  const addError   = document.getElementById("addError");
   closeOnBackdrop(addDialog);
 
   document.getElementById("addFriendBtn").addEventListener("click", () => {
     addForm.reset();
     emailInput.setCustomValidity("");
+    addError.hidden = true;
     addDialog.returnValue = "";
     addDialog.showModal();
   });
 
-  // Clear an earlier error as soon as they edit the email.
-  emailInput.addEventListener("input", () => emailInput.setCustomValidity(""));
+  emailInput.addEventListener("input", () => {
+    emailInput.setCustomValidity("");
+    addError.hidden = true;
+  });
 
-  // Extra checks beyond "is this an email": not yourself, not a current friend.
-  addForm.addEventListener("submit", e => {
+  addForm.addEventListener("submit", async e => {
     if (!e.submitter || e.submitter.value !== "add") return;
-    const email = emailInput.value.trim().toLowerCase();
-    const alreadyFriends = [...grid.querySelectorAll(".friend-card")]
-      .some(card => (card.dataset.email || "").toLowerCase() === email);
-    const problem = email === MY_EMAIL ? "That's your own email."
-                  : alreadyFriends     ? "You're already friends with this person."
-                  : "";
-    if (problem) {
-      e.preventDefault();               // keep the popup open
-      emailInput.setCustomValidity(problem);
-      emailInput.reportValidity();
+    e.preventDefault();
+    addError.hidden = true;
+    const addButton = e.submitter;
+    addButton.disabled = true;
+    try {
+      const result = await postForm("{% url 'add_friend' %}", {
+        email: emailInput.value.trim(),
+      });
+      if (result.status === "friends") addCard(result.friend);
+      addDialog.close();
+      showMessage(result.message);
+    } catch (error) {
+      addError.textContent = error.message || "Unable to send the friend request.";
+      addError.hidden = false;
+    } finally {
+      addButton.disabled = false;
     }
   });
 
-  addDialog.addEventListener("close", () => {
-    if (addDialog.returnValue === "add") addCard(emailInput.value.trim());
-  });
-
-  // Until there's a real User lookup, guess a display name from the email:
-  // "sam.lee@example.com" -> "Sam Lee".
-  function nameFromEmail(email) {
-    const words = email.split("@")[0].split(/[._\-+]+/).filter(Boolean);
-    return words.map(w => w[0].toUpperCase() + w.slice(1)).join(" ") || email;
-  }
-
-  function addCard(email) {
-    const name = nameFromEmail(email);
-    const words = name.split(" ");
-    const initials = (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
-    const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-
+  function addCard(friend) {
     const card = cardTpl.content.firstElementChild.cloneNode(true);
-    card.dataset.name = name;
-    card.dataset.email = email;
+    card.dataset.name = friend.name;
+    card.dataset.email = friend.email;
+    card.dataset.userId = friend.u_id;
     const avatar = card.querySelector('[data-slot="avatar"]');
-    avatar.textContent = initials;
-    avatar.className = "avatar avatar--md tone-" + TONES[total % TONES.length];
-    card.querySelector('[data-slot="name"]').textContent = name;
-    card.querySelector('[data-slot="since"]').textContent = "Friends since " + today;
+    if (friend.u_photo) {
+      const img = document.createElement("img");
+      img.src = friend.u_photo;
+      img.alt = "";
+      avatar.className = "avatar avatar--md";
+      avatar.removeAttribute("data-slot");
+      avatar.replaceChildren(img);
+    } else {
+      avatar.textContent = friend.initials;
+      avatar.className = "avatar avatar--md tone-" + friend.tone;
+    }
+    card.querySelector('[data-slot="name"]').textContent = friend.name;
+    const date = new Date(friend.date_of_friendship + "T00:00:00");
+    card.querySelector('[data-slot="since"]').textContent =
+      "Friends since " + date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    card.querySelector(".friend-card__bio").textContent = friend.bio || "No bio yet.";
 
     grid.prepend(card);                 // newest friend goes first
     total += 1;
@@ -176,6 +211,8 @@
   /* ---------- Remove friend ---------- */
   const removeDialog = document.getElementById("removeDialog");
   const removeName   = document.getElementById("removeName");
+  const removeError  = document.getElementById("removeError");
+  const removeForm   = removeDialog.querySelector("form");
   let pendingCard = null;
   closeOnBackdrop(removeDialog);
 
@@ -185,18 +222,37 @@
     if (!btn) return;
     pendingCard = btn.closest(".friend-card");
     removeName.textContent = pendingCard.dataset.name;
+    removeError.hidden = true;
     removeDialog.returnValue = "";
     removeDialog.showModal();
   });
 
-  removeDialog.addEventListener("close", () => {
-    if (removeDialog.returnValue === "confirm" && pendingCard) {
-      pendingCard.remove();
+  removeForm.addEventListener("submit", async e => {
+    if (!e.submitter || e.submitter.value !== "confirm" || !pendingCard) return;
+    e.preventDefault();
+    removeError.hidden = true;
+    const card = pendingCard;
+    const buttons = [...removeForm.querySelectorAll("button")];
+    buttons.forEach(button => { button.disabled = true; });
+    try {
+      await postForm("{% url 'remove_friend' %}", {
+        friend_id: card.dataset.userId,
+      });
+      card.remove();
       total -= 1;
       refresh();
+      pendingCard = null;
+      removeDialog.close();
+      showMessage("Friend removed.");
+    } catch (error) {
+      removeError.textContent = error.message || "Unable to remove this friend.";
+      removeError.hidden = false;
+    } finally {
+      buttons.forEach(button => { button.disabled = false; });
     }
-    pendingCard = null;
   });
+
+  removeDialog.addEventListener("close", () => { pendingCard = null; });
 })();
 </script>
 {% endblock %}

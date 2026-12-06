@@ -1,13 +1,15 @@
+import json
+from contextlib import nullcontext
 from datetime import date
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.test import RequestFactory, SimpleTestCase
 from django.urls import reverse
 
 from .data import load_friends_page_data
-from .models import FriendsWith
-from .views import friends_list
+from .models import FriendRequest, FriendsWith
+from .views import add_friend, friends_list, remove_friend
 
 REMOVE_BUTTON = 'type="button" data-remove>Remove'
 ME = {
@@ -104,8 +106,148 @@ class FriendsDataTests(SimpleTestCase):
 class _AuthenticatedUser:
     is_authenticated = True
 
+    def __init__(self, user_id=4):
+        self.pk = user_id
+        self.id = user_id
+
     def get_short_name(self):
         return "Jamie"
+
+
+class FriendRequestViewTests(SimpleTestCase):
+    def setUp(self):
+        self.user = _AuthenticatedUser()
+        self.friend = SimpleNamespace(
+            id=9,
+            pk=9,
+            first_name="Dev",
+            last_name="Patel",
+            email="dev@example.com",
+            u_photo=None,
+            bio="Biryani fan.",
+        )
+        self.user_model = SimpleNamespace(
+            DoesNotExist=type("DoesNotExist", (Exception,), {}),
+            objects=Mock(),
+        )
+        self.user_model.objects.get.return_value = self.friend
+        (
+            self.user_model.objects.select_for_update.return_value
+            .filter.return_value.order_by.return_value.values_list.return_value
+        ) = [4, 9]
+
+    def _post(self, path, data):
+        request = RequestFactory().post(path, data)
+        request.user = self.user
+        return request
+
+    def _atomic_patch(self):
+        return patch("friends.views.transaction.atomic", return_value=nullcontext())
+
+    def test_sends_request_when_no_friendship_or_reverse_request_exists(self):
+        request = self._post("/friends/add/", {"email": self.friend.email})
+        friendships = Mock()
+        friendships.exists.return_value = False
+        incoming = Mock()
+        incoming.filter.return_value.first.return_value = None
+        outgoing = Mock()
+        outgoing.exists.return_value = False
+
+        with (
+            self._atomic_patch(),
+            patch("friends.views.get_user_model", return_value=self.user_model),
+            patch.object(FriendsWith.objects, "filter", return_value=friendships),
+            patch.object(
+                FriendRequest.objects,
+                "select_for_update",
+                return_value=incoming,
+            ),
+            patch.object(FriendRequest.objects, "filter", return_value=outgoing),
+            patch.object(FriendRequest.objects, "create") as create_request,
+        ):
+            response = add_friend(request)
+
+        self.assertEqual(response.status_code, 201)
+        response_data = json.loads(response.content)
+        self.assertEqual(response_data["status"], "pending")
+        self.assertEqual(response_data["message"], "Friend request sent.")
+        create_request.assert_called_once_with(
+            sender=self.user,
+            recipient=self.friend,
+        )
+
+    def test_returns_already_friends_error(self):
+        request = self._post("/friends/add/", {"email": self.friend.email})
+        friendships = Mock()
+        friendships.exists.return_value = True
+
+        with (
+            self._atomic_patch(),
+            patch("friends.views.get_user_model", return_value=self.user_model),
+            patch.object(FriendsWith.objects, "filter", return_value=friendships),
+        ):
+            response = add_friend(request)
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(
+            json.loads(response.content)["error"],
+            "You're already friends.",
+        )
+
+    def test_accepts_reverse_request_and_creates_friendship(self):
+        request = self._post("/friends/add/", {"email": self.friend.email})
+        friendships = Mock()
+        friendships.exists.return_value = False
+        incoming_request = Mock()
+        incoming = Mock()
+        incoming.filter.return_value.first.return_value = incoming_request
+        friendship = SimpleNamespace(
+            date_of_friendship=date(2026, 12, 6),
+        )
+        pending_requests = Mock()
+
+        with (
+            self._atomic_patch(),
+            patch("friends.views.get_user_model", return_value=self.user_model),
+            patch.object(FriendsWith.objects, "filter", return_value=friendships),
+            patch.object(
+                FriendsWith.objects,
+                "get_or_create",
+                return_value=(friendship, True),
+            ) as create_friendship,
+            patch.object(
+                FriendRequest.objects,
+                "select_for_update",
+                return_value=incoming,
+            ),
+            patch.object(
+                FriendRequest.objects,
+                "filter",
+                return_value=pending_requests,
+            ) as filter_requests,
+        ):
+            response = add_friend(request)
+
+        self.assertEqual(response.status_code, 200)
+        response_data = json.loads(response.content)
+        self.assertEqual(response_data["status"], "friends")
+        self.assertEqual(response_data["friend"]["name"], "Dev Patel")
+        create_friendship.assert_called_once()
+        filter_requests.return_value.delete.assert_called_once()
+
+    def test_removes_existing_friendship(self):
+        request = self._post("/friends/remove/", {"friend_id": "9"})
+        friendships = Mock()
+        friendships.delete.return_value = (1, {"friends.FriendsWith": 1})
+
+        with (
+            self._atomic_patch(),
+            patch.object(FriendsWith.objects, "filter", return_value=friendships),
+        ):
+            response = remove_friend(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content), {"ok": True})
 
 
 class FriendsPageTests(SimpleTestCase):

@@ -39,6 +39,17 @@
   border-top: 1px solid var(--color-border);
 }
 
+.friends-message {
+  margin-bottom: var(--space-4);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+}
+.friends-form-error {
+  margin-top: var(--space-2);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+}
+
 @media (max-width: 720px) {
   .friends-header { padding-top: var(--space-5); }
   .friends-toolbar { flex-wrap: wrap; }

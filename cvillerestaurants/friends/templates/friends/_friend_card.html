@@ -4,7 +4,7 @@
   kinds of card always share the same markup. The data-slot attributes are
   where the popup's script fills in a new card.
 {% endcomment %}
-<li class="card card--white friend-card" data-name="{{ f.name }}" data-email="{{ f.email }}">
+<li class="card card--white friend-card" data-name="{{ f.name }}" data-email="{{ f.email }}" data-user-id="{{ f.u_id }}">
   <div class="friend">
     {% if f.u_photo %}
       <span class="avatar avatar--md"><img src="{{ f.u_photo }}" alt=""></span>
