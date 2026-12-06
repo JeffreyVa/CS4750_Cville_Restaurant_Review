@@ -131,9 +131,24 @@ h2 {
 }
 
 .review-top {
-  display: block;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   font-size: 13px;
 }
+
+.review-delete-form { margin: 0; }
+
+.review-delete-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.review-delete-button:hover { text-decoration: underline; }
 
 .review-author-line {
   display: flex;
@@ -270,6 +285,7 @@ h2 {
 }
 
 @media (max-width: 480px) {
+  .review-top { flex-wrap: wrap; }
   .review-author-line { gap: 10px; }
 }
 
