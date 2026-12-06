@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Moderation | Cville Eats{% endblock %}
+
+{% block extra_head %}
+<style>
+  .mod-header { margin: var(--space-6) 0 var(--space-4); }
+  .mod-messages { list-style: none; padding: 0; margin: 0 0 var(--space-4); }
+  .mod-messages li { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md, 8px); margin-bottom: var(--space-2); }
+  .mod-messages .success { background: #e6f2ea; color: #28613b; }
+  .mod-messages .error   { background: var(--color-danger-tint); color: var(--color-danger); }
+  .mod-messages .info    { background: var(--color-accent-tint); color: var(--color-accent); }
+  .mod-section { margin-bottom: var(--space-6); }
+  .mod-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  .mod-table th, .mod-table td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border); }
+  .mod-table th { color: var(--color-muted); font-weight: var(--weight-semibold); }
+  .mod-table form { margin: 0; }
+  .mod-table .btn { padding: 4px 12px; font-size: var(--text-xs); }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="page">
+  <header class="mod-header">
+    <h1>Moderation</h1>
+    <p class="muted">Ban users who break the rules. Banned users can't post or edit reviews.</p>
+  </header>
+
+  {% if messages %}
+    <ul class="mod-messages">
+      {% for message in messages %}
+        <li class="{{ message.tags }}">{{ message }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <!-- Current bans: rows of the moderates table -->
+  <section class="card mod-section">
+    <h2>Banned users ({{ bans|length }})</h2>
+    {% if bans %}
+      <table class="mod-table">
+        <thead>
+          <tr><th>User</th><th>Email</th><th>Banned by</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for ban in bans %}
+            <tr>
+              <td>{{ ban.banned_user.get_full_name }}</td>
+              <td>{{ ban.banned_user.email }}</td>
+              <td>{{ ban.moderator.get_full_name }}</td>
+              <td>
+                <form method="post" action="{% url 'unban_user' ban.banned_user.pk %}">
+                  {% csrf_token %}
+                  <button class="btn btn-ghost" type="submit">Unban</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">No one is banned.</p>
+    {% endif %}
+  </section>
+
+  <!-- Everyone who can be banned (moderators can't be) -->
+  <section class="card mod-section">
+    <h2>All users</h2>
+    <table class="mod-table">
+      <thead>
+        <tr><th>User</th><th>Email</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>{{ u.get_full_name }}</td>
+            <td>{{ u.email }}</td>
+            <td>{% if u.is_banned %}<span class="badge badge--danger">Banned</span>{% else %}<span class="muted">Active</span>{% endif %}</td>
+            <td>
+              {% if u.is_banned %}
+                <form method="post" action="{% url 'unban_user' u.pk %}">
+                  {% csrf_token %}
+                  <button class="btn btn-ghost" type="submit">Unban</button>
+                </form>
+              {% else %}
+                <form method="post" action="{% url 'ban_user' u.pk %}">
+                  {% csrf_token %}
+                  <button class="btn btn-dark" type="submit">Ban</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</main>
+{% endblock %}

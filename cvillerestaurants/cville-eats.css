@@ -183,6 +183,13 @@ hr, .divider { border: 0; border-top: 1px solid var(--color-border); margin: var
 .navbar__user:hover .navbar__name { text-decoration: underline; }
 .navbar__user[aria-current="page"] .navbar__name { color: var(--color-accent); font-weight: var(--weight-semibold); }
 .navbar__login { justify-self: end; color: var(--color-accent); font-weight: var(--weight-bold); font-size: var(--text-sm); }
+.navbar__account { justify-self: end; display: inline-flex; align-items: center; gap: var(--space-4); }
+.navbar__logout-form { margin: 0; }
+.navbar__logout {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font: inherit; font-size: var(--text-sm); color: var(--color-muted);
+}
+.navbar__logout:hover { color: var(--color-accent); text-decoration: underline; }
 
 
 /* Buttons/forms*/

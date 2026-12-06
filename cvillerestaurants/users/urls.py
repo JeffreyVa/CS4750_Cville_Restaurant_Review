@@ -7,4 +7,7 @@ urlpatterns = [
     path("edit/", views.edit_profile, name="edit_profile"),
     path("reviews/<int:r_id>/edit/", views.edit_review, name="edit_review"),
     path("reviews/<int:r_id>/delete/", views.remove_review, name="delete_review"),
+    path("moderation/", views.moderation, name="moderation"),
+    path("<int:u_id>/ban/", views.ban_user, name="ban_user"),
+    path("<int:u_id>/unban/", views.unban_user, name="unban_user"),
 ]

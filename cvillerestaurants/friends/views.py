@@ -1,3 +1,4 @@
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
 from .data import load_friends_page_data
@@ -26,6 +27,7 @@ def _for_display(person):
     }
 
 
+@login_required
 def friends_list(request):
     query = request.GET.get("q", "").strip()
     sort = request.GET.get("sort", "recent")

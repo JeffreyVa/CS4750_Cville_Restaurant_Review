@@ -95,6 +95,18 @@
                 <div class="review-author-heading">
                   <strong class="review-author">{{ rev.user.get_full_name }}</strong>
                   <span class="review-count">{{ rev.user_review_count }} review{{ rev.user_review_count|pluralize }}</span>
+                  {% if user.is_authenticated and user.is_mod %}
+                    {% if rev.user.is_banned %}<span class="badge badge--danger">Banned</span>{% endif %}
+                    {% if not rev.user.is_mod %}
+                      {# Moderator-only: ban/unban this reviewer, then come back to this page. #}
+                      <form class="review-mod-form" method="post"
+                            action="{% if rev.user.is_banned %}{% url 'unban_user' rev.user.pk %}{% else %}{% url 'ban_user' rev.user.pk %}{% endif %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button class="review-mod-btn" type="submit">{% if rev.user.is_banned %}Unban{% else %}Ban{% endif %}</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
                 </div>
                 <div class="review-meta">
                   <span class="rating"><span class="star" aria-hidden="true">★</span> {{ rev.rating }}/5</span>
