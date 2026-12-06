@@ -4,7 +4,8 @@ steps that they would need to complete to run this project successfully. Afterwa
 verified and edited the output by making sure that these steps work to set up the environment
 and all that people would need to run this. It is correct that these are all steps that a 
 new member of the team would need to do to make everything run right because these are also
-steps we had to take when setting up.-->
+steps we had to take when setting up. It also explained how to set up Google Cloud Run and 
+deploy it on GCP.-->
 
 # Cville Eats — Charlottesville Restaurant Reviews
 
