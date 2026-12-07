@@ -15,8 +15,10 @@ from .models import Moderation, User
 
 @login_required
 def my_profile(request):
+    profile_data = data.load_profile_page_data(request.user)
+    profile_data["cuisine_options"] = data.cuisine_options(request.user)
     return render(request, "users/myprofile.html", {
-        "profile_data": data.load_profile_page_data(request.user),
+        "profile_data": profile_data,
     })
 
 @login_required
@@ -57,6 +59,16 @@ def edit_profile(request):
         return _error("Photo URL must be 500 characters or fewer.")
 
     return JsonResponse({"user": data.update_profile(request.user, f_name, l_name, u_photo, bio)})
+
+
+@login_required
+@require_POST
+def edit_preferences(request):
+    """Save the signed-in user's favorite cuisines from the Edit profile dialog."""
+    chosen = {c.strip() for c in request.POST.getlist("cuisine") if c.strip()}
+    if not chosen <= set(data.cuisine_options(request.user)):
+        return _error("Please choose cuisines from the list.")
+    return JsonResponse({"preferences": data.update_preferences(request.user, chosen)})
 
 
 @login_required

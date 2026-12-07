@@ -7,8 +7,10 @@ the view and template don't depend on how the queries are written.
 """
 from datetime import date
 
+from django.db import transaction
 from django.db.models import Q
 
+from cuisines.models import RestaurantCuisine
 from friends.models import FriendsWith
 from restaurant.models import RestaurantPhoto, Review
 from .models import UserPreference
@@ -119,3 +121,29 @@ def delete_review(user, r_id):
     """Delete this user's review of r_id. Returns True if one was deleted."""
     deleted, _ = Review.objects.filter(user=user, restaurant_id=r_id).delete()
     return deleted > 0
+
+
+def cuisine_options(user):
+    """Cuisines this user can pick: every cuisine any restaurant has, plus any
+    the user already saved, so an older preference is never silently dropped."""
+    options = set(RestaurantCuisine.objects.values_list("cuisine", flat=True))
+    options.update(
+        UserPreference.objects.filter(user=user).values_list("cuisine", flat=True)
+    )
+    return sorted(options, key=str.lower)
+
+
+def update_preferences(user, cuisines):
+    """Make the user's favorite cuisines exactly `cuisines` (a set of names).
+
+    Deletes the ones that were unchecked and inserts the new ones, in one
+    transaction, only for this user. Returns the saved list, sorted.
+    """
+    with transaction.atomic():
+        current = set(
+            UserPreference.objects.filter(user=user).values_list("cuisine", flat=True)
+        )
+        UserPreference.objects.filter(user=user, cuisine__in=current - cuisines).delete()
+        for cuisine in sorted(cuisines - current):
+            UserPreference.objects.get_or_create(user=user, cuisine=cuisine)
+    return sorted(cuisines, key=str.lower)
