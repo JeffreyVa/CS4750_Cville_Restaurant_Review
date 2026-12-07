@@ -72,7 +72,7 @@ uses MySQL 8's `caching_sha2_password` login, which needs encryption.
 | Account | Used by | Can do |
 | --- | --- | --- |
 | `cville_app` (role `cville_app_role`) | The web app | Read restaurant data; read/write users, reviews, friends, preferences and bans; run the 3 procedures. No schema changes |
-| `Jeff`, `dev_annie`, `dev_natalie`, `dev_jen` (role `cville_dev_role`) | Team members | Read/write all data and change the schema in `restaurant_reviews`, but not DROP tables |
+| `Jeff`, `Annie`, `Nat`, `Jen` (role `cville_dev_role`) | Team members | Read/write all data and change the schema in `restaurant_reviews`, but not DROP tables |
 | `root` | Admin only | Running DB changes |
 
 ## Features → tables
