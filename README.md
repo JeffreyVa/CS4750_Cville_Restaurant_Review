@@ -5,7 +5,7 @@ verified and edited the output by making sure that these steps work to set up th
 and all that people would need to run this. It is correct that these are all steps that a 
 new member of the team would need to do to make everything run right because these are also
 steps we had to take when setting up. It also explained how to set up Google Cloud Run and 
-deploy it on GCP.-->
+deploy it on GCP. Finally, it made the tables since I do not know how to make markdown tables.-->
 
 # Cville Eats — Charlottesville Restaurant Reviews
 
@@ -45,12 +45,8 @@ You need Python 3.12 or newer and Git.
    DB_PASSWORD=''
    ```
 
-3. **Allow your computer to reach the database.** Cloud SQL only accepts
-   connections from approved IP addresses. Find your IPv4 address then 
-   ask the database admin (Jennifer) to add it as `x.x.x.x/32` under 
-   Cloud SQL → cs4750recovered → Connections → Networking →
-   Authorized networks. Repeat whenever you change networks. A
-   "Can't connect … (10060)" or "(timed out)" error means this step is needed.
+3. **Allow your computer to reach the database.** Since Cloud SQL only accepts connections from approved IP addresses, you need to find your IPv4 address, then 
+   ask the database admin (Jennifer) to add it under Cloud SQL → cs4750recovered → Connections → Networking → Authorized networks. You will need to redo this every time you are on a new network. If you are getting a "Can't connect … (10060)" or "(timed out)" error you probably need to do this.
 
 4. **Run the app:**
 
@@ -60,11 +56,10 @@ You need Python 3.12 or newer and Git.
    python manage.py runserver
    ```
 
-   Open http://127.0.0.1:8000/ and sign in with Google.
+   Open http://127.0.0.1:8000/.
 
-The app connects to MySQL over an encrypted (TLS) connection
-(`ssl_mode=REQUIRED` in `settings.py`). Don't remove it b/c the database account
-uses MySQL 8's `caching_sha2_password` login, which needs encryption.
+The app connects to MySQL over an encrypted (TLS) connection (you can tell because `ssl_mode=REQUIRED` in `settings.py`). Don't remove this...the database account
+uses MySQL 8's `caching_sha2_password` login which needs encryption.
 
 
 ## Accounts and roles
@@ -88,26 +83,20 @@ uses MySQL 8's `caching_sha2_password` login, which needs encryption.
 
 ## Deploy to Google Cloud Run
 
-The live app runs on **Cloud Run** (service `cville-eats`, region `us-east4`), built from the
-`Dockerfile` in the repo root. It connects to Cloud SQL through Cloud Run's built-in Cloud SQL
-connection (a socket at `/cloudsql/cs4750db-511816:us-east4:cs4750recovered`), so it needs no
-authorized-network entry, and that connection is already encrypted (hence `DB_SSL_MODE=DISABLED`).
-Secrets live in Secret Manager, never in the repo or the image.
+The live app runs on Cloud Run (service cville-eats, region us-east4) and is built from the Dockerfile in the repo root. It connects to Cloud SQL through Cloud Run’s built-in Cloud SQL connecton (a socket at /cloudsql/cs4750db-511816:us-east4:cs4750recovered), so it does not need an authorized-network entry. The connection is already encrypted which is why we made DB_SSL_MODE=DISABLED. The secrets are stored in Secret Manager.
 
-### One-time setup (project admin, in Cloud Shell)
+### The first time you set it up run: 
 
 ```bash
 gcloud config set project cs4750db-511816
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
   artifactregistry.googleapis.com secretmanager.googleapis.com sqladmin.googleapis.com
 
-# Store the 3 secrets. Each command asks for the value; nothing is shown or saved in history.
-# For the Django key, make a new one: python3 -c "import secrets; print(secrets.token_urlsafe(50))"
+# Each time you run the 3 lines below, it will ask you to set that secret, so it can be stored in Secret Manager
 read -rs -p "Django secret key: " V; printf '%s' "$V" | gcloud secrets create django-secret-key --data-file=-; unset V; echo
 read -rs -p "cville_app DB password: " V; printf '%s' "$V" | gcloud secrets create db-password --data-file=-; unset V; echo
 read -rs -p "Google client secret: " V; printf '%s' "$V" | gcloud secrets create google-client-secret --data-file=-; unset V; echo
 
-# Let Cloud Run (and its builds) reach Cloud SQL and read the secrets.
 PROJECT_NUMBER=$(gcloud projects describe cs4750db-511816 --format='value(projectNumber)')
 SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
 for ROLE in roles/cloudsql.client roles/secretmanager.secretAccessor roles/run.builder; do
@@ -117,8 +106,7 @@ done
 
 ### First deploy
 
-From a copy of the repo in Cloud Shell (`git clone` it; for a private repo run `gh auth login`
-first, or upload a zip):
+The first time you deploy, run gh auth login to clone the repo in Cloud Shell then run:
 
 ```bash
 cd CS4750_Cville_Restaurant_Review
@@ -128,32 +116,21 @@ gcloud run deploy cville-eats --source . --region us-east4 --allow-unauthenticat
   --set-secrets "DJANGO_SECRET_KEY=django-secret-key:latest,DB_PASSWORD=db-password:latest,GOOGLE_CLIENT_SECRET=google-client-secret:latest"
 ```
 
-Answer **Y** if it offers to create an Artifact Registry repository. The build takes a few
-minutes and ends by printing the **Service URL** (`https://cville-eats-….us-east4.run.app`).
+Answer Y to create an Artifact Registry repository.  Then it will build and print the service URL, which you will need for below (and also for accessing the site).
 
-### After the first deploy
+### After the first deployment, do the following:
 
-1. **Trust the URL for form posts:**
-   `gcloud run services update cville-eats --region us-east4 --update-env-vars DJANGO_CSRF_TRUSTED_ORIGINS=https://<service URL host>`
-2. **Google sign-in:** in the Google Cloud project that owns the OAuth client, go to
-   APIs & Services → Credentials → the OAuth 2.0 Client ID → **Authorized redirect URIs**, and add
-   `https://<service URL host>/accounts/google/login/callback/`. If the OAuth consent screen is
-   in "Testing" mode, add every demo Google account as a test user.
-3. **Check it:** open the Service URL, sign in, browse, write a review.
+1. Trust the URL for form posts: gcloud run services update cville-eats --region us-east4 --update-env-vars DJANGO_CSRF_TRUSTED_ORIGINS=https://<service URL>
+2. Google sign-in: at Google Cloud project → APIs & Services → Credentials → Cville Eats Local Development → Authorized redirect URIs: add https://<service URL>/accounts/google/login/callback/
 
-### Redeploy after code changes
+### Redeploy
 
-`git pull`, then `gcloud run deploy cville-eats --source . --region us-east4`. This keeps the
-environment variables, secrets and Cloud SQL connection from the previous deploy.
+You will need to redeploy every time someone pushes to main:
+git pull
+gcloud run deploy cville-eats --source . --region us-east4
+The environment variables/secrets/Cloud SQL connection should not change.
 
-### Demo day and troubleshooting
-
-- Keep one instance warm so the first page loads fast:
-  `gcloud run services update cville-eats --region us-east4 --min-instances 1`
-  (set it back to `0` afterwards, since a warm instance is billed).
+### Help
 - Logs: `gcloud run services logs read cville-eats --region us-east4 --limit 50`
-- `ERROR 1370 … execute command denied … sp_ban_user`: the app account lost its procedure
-  permissions (happens if `02_advanced_sql.sql` is re-run). As root, re-run the three
-  `GRANT EXECUTE ON PROCEDURE restaurant_reviews.<procedure> TO 'cville_app_role';` lines.
-- `DisallowedHost` or `CSRF verification failed`: check `DJANGO_ALLOWED_HOSTS` and
-  `DJANGO_CSRF_TRUSTED_ORIGINS` (after-deploy step 1).
+- `ERROR 1370 … execute command denied … sp_ban_user`: the app account doesn't have procedure permissions. 
+- `DisallowedHost` or `CSRF verification failed`: check `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` (after-deploy step 1).
