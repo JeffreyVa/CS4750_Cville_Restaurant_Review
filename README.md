@@ -126,8 +126,10 @@ Answer Y to create an Artifact Registry repository.  Then it will build and prin
 ### Redeploy
 
 You will need to redeploy every time someone pushes to main:
+```bash
 git pull
 gcloud run deploy cville-eats --source . --region us-east4
+```
 The environment variables/secrets/Cloud SQL connection should not change.
 
 ### Help
