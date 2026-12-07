@@ -12,7 +12,7 @@ deploy it on GCP. Finally, it made the tables since I do not know how to make ma
 A Django web app for browsing Charlottesville restaurants, reading and writing
 reviews, keeping a profile, and moderating users. CS 4750 (Database Systems)
 final project.
-
+https://cville-eats-686562844951.us-east4.run.app/welcome/ 
 - **Database:** MySQL 8.0 on Google Cloud SQL — project `cs4750db-511816`,
   instance `cs4750recovered`, database `restaurant_reviews`
 - **App:** Django 5.2 (Python), Google sign-in through django-allauth
